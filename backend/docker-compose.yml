@@ -1,0 +1,21 @@
+# Local PostgreSQL for development and tests. Hosted database: Supabase (D19).
+# Start: docker compose up -d   Stop: docker compose down   Wipe data: docker compose down -v
+services:
+  db:
+    image: postgres:17 # match the Supabase project's major version
+    environment:
+      POSTGRES_USER: krikbuzz
+      POSTGRES_PASSWORD: krikbuzz # local only, safe to commit
+      POSTGRES_DB: krikbuzz
+    ports:
+      - "5442:5432" # host 5442: a Windows Postgres service already uses 5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U krikbuzz -d krikbuzz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+
+
+AGENTS.md
+.claude
+prisma-8.md
