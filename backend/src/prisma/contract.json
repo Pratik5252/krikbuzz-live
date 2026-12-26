@@ -16,6 +16,10 @@
       "model": "Innings",
       "namespace": "public"
     },
+    "match_scores": {
+      "model": "MatchScore",
+      "namespace": "public"
+    },
     "matches": {
       "model": "Match",
       "namespace": "public"
@@ -30,6 +34,10 @@
     },
     "players": {
       "model": "Player",
+      "namespace": "public"
+    },
+    "predictions": {
+      "model": "Prediction",
       "namespace": "public"
     },
     "teams": {
@@ -148,6 +156,23 @@
               {
                 "name": "WICKET_KEEPER",
                 "value": "WICKET_KEEPER"
+              }
+            ]
+          },
+          "PredictionBucket": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "RUNS_0_5",
+                "value": "RUNS_0_5"
+              },
+              {
+                "name": "RUNS_6_10",
+                "value": "RUNS_6_10"
+              },
+              {
+                "name": "RUNS_11_PLUS",
+                "value": "RUNS_11_PLUS"
               }
             ]
           },
@@ -853,6 +878,36 @@
                   "namespace": "public"
                 }
               },
+              "matchScores": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
+                },
+                "to": {
+                  "model": "MatchScore",
+                  "namespace": "public"
+                }
+              },
+              "predictions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
+                },
+                "to": {
+                  "model": "Prediction",
+                  "namespace": "public"
+                }
+              },
               "resultTeam": {
                 "cardinality": "N:1",
                 "nullable": true,
@@ -953,6 +1008,123 @@
               },
               "namespaceId": "public",
               "table": "matches"
+            }
+          },
+          "MatchScore": {
+            "fields": {
+              "calls": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "hits": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "matchId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "points": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "updatedAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "match": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Match",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "calls": {
+                  "column": "calls"
+                },
+                "hits": {
+                  "column": "hits"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "matchId": {
+                  "column": "match_id"
+                },
+                "points": {
+                  "column": "points"
+                },
+                "updatedAt": {
+                  "column": "updated_at"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "match_scores"
             }
           },
           "Over": {
@@ -1422,6 +1594,139 @@
               "table": "player_skills"
             }
           },
+          "Prediction": {
+            "fields": {
+              "bucket": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PredictionBucket",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "inningsNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "matchId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "overNumber": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "points": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/int4@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "match": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Match",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "bucket": {
+                  "column": "bucket"
+                },
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "inningsNumber": {
+                  "column": "innings_number"
+                },
+                "matchId": {
+                  "column": "match_id"
+                },
+                "overNumber": {
+                  "column": "over_number"
+                },
+                "points": {
+                  "column": "points"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "predictions"
+            }
+          },
           "Team": {
             "fields": {
               "active": {
@@ -1683,6 +1988,36 @@
                 },
                 "to": {
                   "model": "AuthSession",
+                  "namespace": "public"
+                }
+              },
+              "matchScores": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "MatchScore",
+                  "namespace": "public"
+                }
+              },
+              "predictions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "Prediction",
                   "namespace": "public"
                 }
               },
@@ -2362,6 +2697,141 @@
                 }
               ]
             },
+            "match_scores": {
+              "columns": {
+                "calls": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "hits": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "match_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "points": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "default": {
+                    "kind": "literal",
+                    "value": 0
+                  },
+                  "nullable": false
+                },
+                "updated_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "match_scores_match_id_idx_105a9a80"
+                  },
+                  "source": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "match_scores"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "matches"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "match_scores_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "match_scores"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "match_id"
+                  ],
+                  "name": "match_scores_match_id_idx_105a9a80",
+                  "prefix": "match_scores_match_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "match_id",
+                    "points"
+                  ],
+                  "name": "match_scores_match_id_points_idx_99355f98",
+                  "prefix": "match_scores_match_id_points_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "match_scores_user_id_idx_6c952402",
+                  "prefix": "match_scores_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "match_id",
+                    "user_id"
+                  ]
+                }
+              ]
+            },
             "matches": {
               "checks": [
                 {
@@ -2930,6 +3400,154 @@
                 }
               ]
             },
+            "predictions": {
+              "checks": [
+                {
+                  "expression": "\"bucket\" IN ('RUNS_0_5', 'RUNS_6_10', 'RUNS_11_PLUS')",
+                  "name": "predictions_bucket_check_88ced698",
+                  "prefix": "predictions_bucket_check"
+                }
+              ],
+              "columns": {
+                "bucket": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PredictionBucket",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "default": {
+                    "expression": "now()",
+                    "kind": "function"
+                  },
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "innings_number": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "match_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "over_number": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": false
+                },
+                "points": {
+                  "codecId": "pg/int4@1",
+                  "dataType": "pg/int4",
+                  "nullable": true
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "predictions_match_id_idx_105a9a80"
+                  },
+                  "source": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "predictions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "matches"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "predictions_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "predictions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "match_id"
+                  ],
+                  "name": "predictions_match_id_idx_105a9a80",
+                  "prefix": "predictions_match_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "match_id",
+                    "innings_number",
+                    "over_number"
+                  ],
+                  "name": "predictions_match_id_innings_number_over_number_idx_7653ee85",
+                  "prefix": "predictions_match_id_innings_number_over_number_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "predictions_user_id_idx_6c952402",
+                  "prefix": "predictions_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "user_id",
+                    "match_id",
+                    "innings_number",
+                    "over_number"
+                  ]
+                }
+              ]
+            },
             "teams": {
               "columns": {
                 "active": {
@@ -3187,6 +3805,14 @@
                 "WICKET_KEEPER"
               ]
             },
+            "PredictionBucket": {
+              "kind": "valueSet",
+              "values": [
+                "RUNS_0_5",
+                "RUNS_6_10",
+                "RUNS_11_PLUS"
+              ]
+            },
             "WicketType": {
               "kind": "valueSet",
               "values": [
@@ -3204,10 +3830,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9c1e256e355264dab1242e93797c8a62c7ada63da89a9e6a380a41434dde1232"
+    "storageHash": "5fbb100a4682e2032a80639de3d6a1fccce0e591b27f421c4ddaca2853601d91"
   },
   "execution": {
-    "executionHash": "0a99e36d6e011594a826ba441c7e137d052566d3fd7ccd663b8706d28933c4cb",
+    "executionHash": "517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0",
     "mutations": {
       "defaults": [
         {
@@ -3238,6 +3864,38 @@
           },
           "ref": {
             "entry": "innings",
+            "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "match_scores",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "onUpdate": {
+            "id": "timestampNow",
+            "kind": "generator",
+            "params": {
+              "precision": 3
+            }
+          },
+          "ref": {
+            "entry": "match_scores",
             "field": "updated_at",
             "namespace": "public"
           }
@@ -3335,6 +3993,17 @@
           "ref": {
             "entry": "players",
             "field": "updated_at",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "predictions",
+            "field": "id",
             "namespace": "public"
           }
         },

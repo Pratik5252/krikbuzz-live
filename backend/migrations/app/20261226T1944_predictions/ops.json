@@ -1,0 +1,698 @@
+[
+  {
+    "id": "table.match_scores",
+    "label": "Create table \"match_scores\"",
+    "summary": "Creates table \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"match_scores\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"match_scores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"match_scores\"",
+        "sql": "CREATE TABLE \"public\".\"match_scores\" (\n  \"calls\" int4 DEFAULT 0 NOT NULL,\n  \"hits\" int4 DEFAULT 0 NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"match_id\" uuid NOT NULL,\n  \"points\" int4 DEFAULT 0 NOT NULL,\n  \"updated_at\" timestamptz(3) NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"match_scores\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"match_scores\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.predictions",
+    "label": "Create table \"predictions\"",
+    "summary": "Creates table \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"predictions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"predictions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"predictions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"predictions\"",
+        "sql": "CREATE TABLE \"public\".\"predictions\" (\n  \"bucket\" text NOT NULL,\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"innings_number\" int4 NOT NULL,\n  \"match_id\" uuid NOT NULL,\n  \"over_number\" int4 NOT NULL,\n  \"points\" int4,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"predictions_bucket_check_88ced698\" CHECK (\"bucket\" IN ('RUNS_0_5', 'RUNS_6_10', 'RUNS_11_PLUS'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"predictions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"predictions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"predictions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.match_scores.match_scores_match_id_user_id_key",
+    "label": "Add unique constraint on \"match_scores\" (match_id, user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "match_scores_match_id_user_id_key",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"match_scores_match_id_user_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "match_scores_match_id_user_id_key",
+          "public",
+          "\"public\".\"match_scores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"match_scores_match_id_user_id_key\" on \"match_scores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"match_scores_match_id_user_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"match_scores\" ADD CONSTRAINT \"match_scores_match_id_user_id_key\" UNIQUE (\"match_id\", \"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"match_scores_match_id_user_id_key\" exists on (match_id, user_id)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "match_scores_match_id_user_id_key",
+          "public",
+          "\"public\".\"match_scores\"",
+          "u",
+          "[\"match_id\",\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.predictions.predictions_user_id_match_id_innings_number_over_number_key",
+    "label": "Add unique constraint on \"predictions\" (user_id, match_id, innings_number, over_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "predictions_user_id_match_id_innings_number_over_number_key",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"predictions_user_id_match_id_innings_number_over_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "predictions_user_id_match_id_innings_number_over_number_key",
+          "public",
+          "\"public\".\"predictions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"predictions_user_id_match_id_innings_number_over_number_key\" on \"predictions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"predictions_user_id_match_id_innings_number_over_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"predictions\" ADD CONSTRAINT \"predictions_user_id_match_id_innings_number_over_number_key\" UNIQUE (\"user_id\", \"match_id\", \"innings_number\", \"over_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"predictions_user_id_match_id_innings_number_over_number_key\" exists on (user_id, match_id, innings_number, over_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "predictions_user_id_match_id_innings_number_over_number_key",
+          "public",
+          "\"public\".\"predictions\"",
+          "u",
+          "[\"user_id\",\"match_id\",\"innings_number\",\"over_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.match_scores.match_scores_match_id_idx_105a9a80",
+    "label": "Create index \"match_scores_match_id_idx_105a9a80\" on \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "match_scores_match_id_idx_105a9a80",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"match_scores_match_id_idx_105a9a80\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_match_id_idx_105a9a80\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"match_scores_match_id_idx_105a9a80\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"match_scores_match_id_idx_105a9a80\"",
+        "sql": "CREATE INDEX \"match_scores_match_id_idx_105a9a80\" ON \"public\".\"match_scores\" (\"match_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"match_scores_match_id_idx_105a9a80\" exists on \"match_scores\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_match_id_idx_105a9a80\"",
+          "i",
+          "I",
+          "\"public\".\"match_scores\"",
+          "btree",
+          "[\"match_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.match_scores.match_scores_match_id_points_idx_99355f98",
+    "label": "Create index \"match_scores_match_id_points_idx_99355f98\" on \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "match_scores_match_id_points_idx_99355f98",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"match_scores_match_id_points_idx_99355f98\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_match_id_points_idx_99355f98\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"match_scores_match_id_points_idx_99355f98\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"match_scores_match_id_points_idx_99355f98\"",
+        "sql": "CREATE INDEX \"match_scores_match_id_points_idx_99355f98\" ON \"public\".\"match_scores\" (\"match_id\", \"points\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"match_scores_match_id_points_idx_99355f98\" exists on \"match_scores\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_match_id_points_idx_99355f98\"",
+          "i",
+          "I",
+          "\"public\".\"match_scores\"",
+          "btree",
+          "[\"match_id\",\"points\"]",
+          "[0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.match_scores.match_scores_user_id_idx_6c952402",
+    "label": "Create index \"match_scores_user_id_idx_6c952402\" on \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "match_scores_user_id_idx_6c952402",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"match_scores_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"match_scores_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"match_scores_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"match_scores_user_id_idx_6c952402\" ON \"public\".\"match_scores\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"match_scores_user_id_idx_6c952402\" exists on \"match_scores\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"match_scores_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"match_scores\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.predictions.predictions_match_id_idx_105a9a80",
+    "label": "Create index \"predictions_match_id_idx_105a9a80\" on \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "predictions_match_id_idx_105a9a80",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"predictions_match_id_idx_105a9a80\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_match_id_idx_105a9a80\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"predictions_match_id_idx_105a9a80\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"predictions_match_id_idx_105a9a80\"",
+        "sql": "CREATE INDEX \"predictions_match_id_idx_105a9a80\" ON \"public\".\"predictions\" (\"match_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"predictions_match_id_idx_105a9a80\" exists on \"predictions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_match_id_idx_105a9a80\"",
+          "i",
+          "I",
+          "\"public\".\"predictions\"",
+          "btree",
+          "[\"match_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.predictions.predictions_match_id_innings_number_over_number_idx_7653ee85",
+    "label": "Create index \"predictions_match_id_innings_number_over_number_idx_7653ee85\" on \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "predictions_match_id_innings_number_over_number_idx_7653ee85",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"predictions_match_id_innings_number_over_number_idx_7653ee85\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_match_id_innings_number_over_number_idx_7653ee85\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"predictions_match_id_innings_number_over_number_idx_7653ee85\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"predictions_match_id_innings_number_over_number_idx_7653ee85\"",
+        "sql": "CREATE INDEX \"predictions_match_id_innings_number_over_number_idx_7653ee85\" ON \"public\".\"predictions\" (\"match_id\", \"innings_number\", \"over_number\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"predictions_match_id_innings_number_over_number_idx_7653ee85\" exists on \"predictions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_match_id_innings_number_over_number_idx_7653ee85\"",
+          "i",
+          "I",
+          "\"public\".\"predictions\"",
+          "btree",
+          "[\"match_id\",\"innings_number\",\"over_number\"]",
+          "[0,0,0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.predictions.predictions_user_id_idx_6c952402",
+    "label": "Create index \"predictions_user_id_idx_6c952402\" on \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "predictions_user_id_idx_6c952402",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"predictions_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"predictions_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"predictions_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"predictions_user_id_idx_6c952402\" ON \"public\".\"predictions\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"predictions_user_id_idx_6c952402\" exists on \"predictions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"predictions_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"predictions\"",
+          "btree",
+          "[\"user_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.match_scores.match_scores_match_id_fkey",
+    "label": "Add foreign key \"match_scores_match_id_fkey\" on \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "match_scores_match_id_fkey",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"match_scores_match_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "match_scores_match_id_fkey",
+          "public",
+          "\"public\".\"match_scores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"match_scores_match_id_fkey\" on \"match_scores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"match_scores_match_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"match_scores\"\nADD CONSTRAINT \"match_scores_match_id_fkey\"\nFOREIGN KEY (\"match_id\")\nREFERENCES \"public\".\"matches\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"match_scores_match_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "match_scores_match_id_fkey",
+          "public",
+          "\"public\".\"match_scores\"",
+          "f",
+          "[\"match_id\"]",
+          "\"public\".\"matches\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.match_scores.match_scores_user_id_fkey",
+    "label": "Add foreign key \"match_scores_user_id_fkey\" on \"match_scores\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "match_scores_user_id_fkey",
+        "table": "match_scores"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"match_scores_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "match_scores_user_id_fkey",
+          "public",
+          "\"public\".\"match_scores\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"match_scores_user_id_fkey\" on \"match_scores\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"match_scores_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"match_scores\"\nADD CONSTRAINT \"match_scores_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"match_scores_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "match_scores_user_id_fkey",
+          "public",
+          "\"public\".\"match_scores\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.predictions.predictions_match_id_fkey",
+    "label": "Add foreign key \"predictions_match_id_fkey\" on \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "predictions_match_id_fkey",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"predictions_match_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "predictions_match_id_fkey",
+          "public",
+          "\"public\".\"predictions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"predictions_match_id_fkey\" on \"predictions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"predictions_match_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"predictions\"\nADD CONSTRAINT \"predictions_match_id_fkey\"\nFOREIGN KEY (\"match_id\")\nREFERENCES \"public\".\"matches\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"predictions_match_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "predictions_match_id_fkey",
+          "public",
+          "\"public\".\"predictions\"",
+          "f",
+          "[\"match_id\"]",
+          "\"public\".\"matches\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.predictions.predictions_user_id_fkey",
+    "label": "Add foreign key \"predictions_user_id_fkey\" on \"predictions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "predictions_user_id_fkey",
+        "table": "predictions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"predictions_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "predictions_user_id_fkey",
+          "public",
+          "\"public\".\"predictions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"predictions_user_id_fkey\" on \"predictions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"predictions_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"predictions\"\nADD CONSTRAINT \"predictions_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"predictions_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "predictions_user_id_fkey",
+          "public",
+          "\"public\".\"predictions\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

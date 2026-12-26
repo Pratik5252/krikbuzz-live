@@ -55,6 +55,13 @@ enum OverStatus {
   COMPLETED
 }
 
+// The runs a fan expects in one over: 0-5, 6-10 or 11+.
+enum PredictionBucket {
+  RUNS_0_5
+  RUNS_6_10
+  RUNS_11_PLUS
+}
+
 // ---------- Users ----------
 
 model UserType {
@@ -79,6 +86,8 @@ model User {
 
   userType      UserType       @relation(fields: [userTypeId], references: [id])
   authSessions  AuthSession[]
+  predictions   Prediction[]
+  matchScores   MatchScore[]
 
   @@map("users")
 }
@@ -181,8 +190,10 @@ model Match {
   teamB      Team         @relation("MatchTeamB", fields: [teamBId], references: [id])
   tossWon    Team?        @relation("MatchTossWinner", fields: [tossWonId], references: [id])
   resultTeam Team?        @relation("MatchResultTeam", fields: [resultTeamId], references: [id])
-  innings    Innings[]
-  balls      BallRecord[]
+  innings     Innings[]
+  balls       BallRecord[]
+  predictions Prediction[]
+  matchScores MatchScore[]
 
   // At most one live match per slug; many live matches with different slugs.
   @@index([slug], where: sql`(status = 'LIVE')`, unique: true, name: "matches_live_slug_key")
@@ -252,4 +263,46 @@ model BallRecord {
 
   @@index([matchId, seq]) // replay: WHERE match_id = ? AND seq > ?
   @@map("ball_records")
+}
+
+// ---------- Predictions ----------
+
+// One call per fan per over, final once made. The over is named by innings and
+// number because its overs row is created only when its first ball is bowled,
+// after calls for it have locked. points stays null until the over is scored.
+model Prediction {
+  id            Uuid             @id @onCreate(uuid(7))
+  matchId       Uuid             @map("match_id")
+  userId        Uuid             @map("user_id")
+  inningsNumber Int              @map("innings_number")
+  overNumber    Int              @map("over_number") // 1-based, as in the ball feed
+  bucket        PredictionBucket
+  points        Int? // 10 right bucket, 3 adjacent, 0 otherwise
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id])
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, matchId, inningsNumber, overNumber]) // no second call for an over
+  @@index([matchId, inningsNumber, overNumber]) // scoring an over
+  @@map("predictions")
+}
+
+// The leaderboard of one match: a fan's running total, updated when each over
+// is scored and kept after the match ends, so a finished match still shows it.
+model MatchScore {
+  id        Uuid     @id @onCreate(uuid(7))
+  matchId   Uuid     @map("match_id")
+  userId    Uuid     @map("user_id")
+  points    Int      @default(0)
+  calls     Int      @default(0) // overs scored for this fan
+  hits      Int      @default(0) // calls in the right bucket
+  updatedAt DateTime @onCreate(now()) @onUpdate(now()) @map("updated_at")
+
+  match Match @relation(fields: [matchId], references: [id])
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+  @@index([matchId, points]) // top of the table
+  @@map("match_scores")
 }
