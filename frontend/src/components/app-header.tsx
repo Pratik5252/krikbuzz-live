@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { logOut, useAuth } from '@/modules/auth/auth-store'
 
-/** Top bar: brand on the left, the fan's account on the right. */
+/** Top bar: brand on the left, the fan's account on the right. Quiet, so the scorebug leads. */
 export function AppHeader() {
   const auth = useAuth()
   const location = useLocation()
@@ -20,29 +20,30 @@ export function AppHeader() {
   }
 
   return (
-    <header className="flex h-14 items-center justify-between gap-3 px-4">
+    <header className="flex h-12 items-center justify-between gap-3 border-b border-border px-4 lg:px-6">
       <Link
         to="/matches/demo"
-        className="rounded-sm font-heading text-xl font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex items-baseline gap-1.5 rounded-sm text-[15px] font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
-        Krikbuzz Live
+        Krikbuzz
+        <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">Live</span>
       </Link>
 
       {/* aria-live so screen readers hear "Signed in as …" once the session is restored */}
       <div aria-live="polite" className="flex min-w-0 items-center gap-2 text-sm">
-        {auth.status === 'loading' && <span className="h-8 w-20 animate-pulse rounded-lg bg-muted" aria-hidden="true" />}
+        {auth.status === 'loading' && <span className="h-8 w-16 animate-pulse rounded-md bg-muted" aria-hidden="true" />}
         {auth.status === 'signed-out' && (
-          <Button asChild variant="outline" className="h-10 px-4">
+          <Button asChild variant="secondary" size="sm" className="h-9 px-3">
             <Link to={`/login?next=${next}`}>Sign in</Link>
           </Button>
         )}
         {auth.status === 'signed-in' && (
           <>
-            <span className="truncate text-muted-foreground">
+            <span className="truncate text-xs text-ink-2">
               <span className="sr-only">Signed in as </span>
               {auth.user.name}
             </span>
-            <Button variant="ghost" className="h-10 px-3" disabled={signingOut} onClick={handleSignOut}>
+            <Button variant="ghost" size="sm" className="h-9" disabled={signingOut} onClick={handleSignOut}>
               Sign out
             </Button>
           </>

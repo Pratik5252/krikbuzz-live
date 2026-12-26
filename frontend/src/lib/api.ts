@@ -23,7 +23,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   try {
     response = await fetch(path, {
       ...init,
-      credentials: 'same-origin', // the refresh cookie rides only on /api/auth (D28)
+      credentials: 'same-origin', // the refresh cookie rides only on /api/auth
       headers: { 'Content-Type': 'application/json', ...init.headers },
     })
   } catch {

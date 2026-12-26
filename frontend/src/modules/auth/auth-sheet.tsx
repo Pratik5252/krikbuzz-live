@@ -41,24 +41,23 @@ export function AuthSheetProvider({ children }: { children: ReactNode }) {
     <AuthSheetContext.Provider value={requireAuth}>
       {children}
       <Drawer open={open} onOpenChange={handleOpenChange}>
-        {/* Inset shadow draws the straw crease line along the rounded top edge. */}
         <DrawerContent
-          className="theme-sheet mx-auto max-w-md shadow-[inset_0_2px_0_var(--pitch)]"
+          className="theme-sheet mx-auto max-w-md"
           onCloseAutoFocus={(event) => {
             event.preventDefault()
             returnFocusTo.current?.focus()
             returnFocusTo.current = null
           }}
         >
-          <DrawerHeader className="px-6 pt-4 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
-            <DrawerTitle className="font-heading text-4xl leading-[0.9] font-extrabold tracking-tight">
+          <DrawerHeader className="px-5 pt-3 text-left group-data-[vaul-drawer-direction=bottom]/drawer-content:text-left">
+            <DrawerTitle className="text-h2 font-semibold">
               {mode === 'login' ? `Sign in to ${intent.action}` : `Join to ${intent.action}`}
             </DrawerTitle>
-            <DrawerDescription className="text-muted-foreground">
+            <DrawerDescription className="text-ink-2">
               {intent.detail ?? 'Watching is free. You only need an account to play along.'}
             </DrawerDescription>
           </DrawerHeader>
-          <div className="overflow-y-auto px-6 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+          <div className="overflow-y-auto px-5 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <AuthForm mode={mode} onModeChange={setMode} onSuccess={handleSuccess} />
           </div>
         </DrawerContent>

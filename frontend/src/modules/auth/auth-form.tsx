@@ -124,15 +124,14 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
   const pending = mutation.isPending
 
   return (
-    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       {mode === 'signup' && (
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-name`}>Name</Label>
+        <div className="flex flex-col gap-1.5">
+          <Label className="text-xs text-ink-2" htmlFor={`${id}-name`}>Name</Label>
           <Input
             id={`${id}-name`}
             name="name"
             autoComplete="name"
-            className="h-11"
             aria-invalid={fieldErrors.name ? true : undefined}
             aria-describedby={describedBy('name')}
           />
@@ -140,8 +139,8 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
         </div>
       )}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-email`}>Email</Label>
+      <div className="flex flex-col gap-1.5">
+        <Label className="text-xs text-ink-2" htmlFor={`${id}-email`}>Email</Label>
         <Input
           id={`${id}-email`}
           name="email"
@@ -151,22 +150,21 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
           autoComplete="email"
           autoCapitalize="none"
           spellCheck={false}
-          className="h-11"
           aria-invalid={fieldErrors.email ? true : undefined}
           aria-describedby={describedBy('email')}
         />
         {fieldErrors.email && <FieldError id={`${id}-email-error`}>{fieldErrors.email}</FieldError>}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={`${id}-password`}>Password</Label>
+      <div className="flex flex-col gap-1.5">
+        <Label className="text-xs text-ink-2" htmlFor={`${id}-password`}>Password</Label>
         <div className="relative">
           <Input
             id={`${id}-password`}
             name="password"
             type={showPassword ? 'text' : 'password'}
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-            className="h-11 pr-11"
+            className="pr-11"
             aria-invalid={fieldErrors.password ? true : undefined}
             aria-describedby={describedBy('password') ?? (mode === 'signup' ? `${id}-password-hint` : undefined)}
           />
@@ -175,7 +173,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
             onClick={() => setShowPassword((shown) => !shown)}
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             aria-pressed={showPassword}
-            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-sm text-ink-3 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           >
             {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
@@ -184,7 +182,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
           <FieldError id={`${id}-password-error`}>{fieldErrors.password}</FieldError>
         ) : (
           mode === 'signup' && (
-            <p id={`${id}-password-hint`} className="text-sm text-muted-foreground">
+            <p id={`${id}-password-hint`} className="text-xs text-ink-3">
               At least {MIN_PASSWORD} characters.
             </p>
           )
@@ -192,24 +190,24 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
       </div>
 
       {formError && (
-        <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+        <p role="alert" className="rounded-md border border-destructive px-3 py-2.5 text-sm text-destructive">
           {formError}
         </p>
       )}
 
-      <Button type="submit" size="lg" disabled={pending} className="h-12 text-base">
+      <Button type="submit" size="lg" disabled={pending} className="mt-1">
         {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
         {mode === 'signup'
           ? pending ? 'Creating account…' : 'Create account'
           : pending ? 'Signing in…' : 'Sign in'}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-sm text-ink-2">
         {mode === 'signup' ? 'Already have an account? ' : 'New here? '}
         <button
           type="button"
           onClick={() => switchMode(mode === 'signup' ? 'login' : 'signup')}
-          className="inline-flex min-h-10 items-center rounded-sm px-1 font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex min-h-11 items-center rounded-sm px-1 font-medium text-foreground underline underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {mode === 'signup' ? 'Sign in' : 'Create an account'}
         </button>
@@ -220,7 +218,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="text-sm text-destructive">
+    <p id={id} className="text-xs text-destructive">
       {children}
     </p>
   )

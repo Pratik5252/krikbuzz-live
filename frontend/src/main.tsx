@@ -10,14 +10,14 @@ import { restoreSession } from './modules/auth/auth-store'
 const queryClient = new QueryClient()
 
 // Outside React on purpose: StrictMode runs effects twice in development, and two
-// refreshes with one cookie would look like token reuse to the server (D28).
+// refreshes with one cookie would look like token reuse to the server.
 void restoreSession()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
-      <ReactQueryDevtools initialIsOpen={false} />
+      <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
     </QueryClientProvider>
   </StrictMode>,
 )

@@ -10,7 +10,7 @@ export interface AuthIntent {
 
 /**
  * Runs `action` at once when signed in; otherwise opens the sign-in sheet and
- * runs it after the fan signs in or signs up (D34).
+ * runs it after the fan signs in or signs up.
  */
 export type RequireAuth = (intent: AuthIntent, action: () => void) => void
 

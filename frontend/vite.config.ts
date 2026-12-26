@@ -16,7 +16,7 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Same as the Vercel rewrite (D28): auth calls stay on the frontend's
+      // Same as the Vercel rewrite: auth calls stay on the frontend's
       // origin so the httpOnly refresh cookie is first-party.
       '/api/auth': 'http://localhost:3000',
     },

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { apiRequest } from '@/lib/api'
 
 /**
- * Who is signed in, kept in memory only (D35). The access token never touches
+ * Who is signed in, kept in memory only. The access token never touches
  * localStorage or a readable cookie; a reload gets a new one from the httpOnly
  * refresh cookie through `restoreSession()`.
  */
@@ -70,7 +70,7 @@ let restoring: Promise<void> | null = null
 /**
  * Swaps the refresh cookie for an access token on page load. Runs once per page:
  * two concurrent refreshes with the same cookie would look like token reuse to
- * the server, which revokes the whole sign-in (D28).
+ * the server, which revokes the whole sign-in.
  */
 export function restoreSession(): Promise<void> {
   restoring ??= (async () => {

@@ -4,7 +4,7 @@ import { MatchPage } from '@/modules/match/match-page'
 import { AppShell } from './app-shell'
 import { NotFoundPage } from './not-found-page'
 
-/** Routes. Watching needs no account; only actions do (D34). */
+/** Routes. Watching needs no account; only actions do. */
 export const router = createBrowserRouter([
   {
     element: <AppShell />,

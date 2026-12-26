@@ -4,26 +4,84 @@
 @import "@fontsource-variable/geist";
 
 /*
- * Floodlit night theme (see docs/decisions.md, D36).
- * The app is dark by default: the match is played on the outfield.
- * Forms, sheets and chat sit on light "crease white" surfaces: add the
- * `theme-sheet` class to any container that should flip to light tokens.
+ * Night-match theme (see .interface-design/system.md).
+ * The app is dark by default: a floodlit ground seen through a broadcast lens.
+ * Sign-in and long-form sheets flip to a light "sightscreen" surface: add the
+ * `theme-sheet` class to any container that should use light tokens.
+ * Components use only the utilities below, never raw hex or palette colours.
  */
 
 @custom-variant dark (&:is(.dark *));
 
+/* Type scale (1.25 from 14 px) and motion, as plain theme values. */
+@theme {
+    --text-caption: 11px;
+    --text-caption--line-height: 14px;
+    --text-h2: 22px;
+    --text-h2--line-height: 28px;
+    --text-h1: 28px;
+    --text-h1--line-height: 32px;
+    --text-score: 56px;
+    --text-score--line-height: 1;
+    --text-score-lg: 72px;
+    --text-score-lg--line-height: 1;
+
+    --ease-broadcast: cubic-bezier(0.23, 1, 0.32, 1);
+    --animate-ball-in: ball-in 200ms var(--ease-broadcast) both;
+    --animate-chip-in: chip-in 200ms var(--ease-broadcast) both;
+    --animate-live-pulse: live-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes ball-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes chip-in {
+    from { opacity: 0; transform: translateX(-6px) scale(0.95); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes live-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+}
+
 @theme inline {
     --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
-    /* Scoreboard face for scores and headings. Until the package is installed
-       the condensed fallbacks keep the look close. */
+    /* Scoreboard face for the score and over numbers only. Until the package is
+       installed the condensed fallbacks keep the look close. */
     --font-display: 'Big Shoulders Display Variable', 'Big Shoulders Display', 'Arial Narrow', 'Roboto Condensed', ui-sans-serif, sans-serif;
-    --font-heading: var(--font-display);
+    --font-heading: var(--font-sans);
 
+    /* Ground primitives */
+    --color-night: var(--night);
+    --color-stand: var(--stand);
+    --color-stand-raised: var(--stand-raised);
+    --color-stand-high: var(--stand-high);
+    --color-rule: var(--rule);
+    --color-rule-strong: var(--rule-strong);
+    --color-sightscreen: var(--sightscreen);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-ink-4: var(--ink-4);
+    --color-floodlight: var(--floodlight);
+    --color-floodlight-ink: var(--floodlight-ink);
+    --color-field: var(--field);
+    --color-scrim: var(--scrim);
+
+    /* Ball and match semantics */
+    --color-ball-four: var(--ball-four);
+    --color-ball-six: var(--ball-six);
+    --color-ball-wicket: var(--ball-wicket);
+    --color-ball-extra: var(--ball-extra);
+    --color-call-hit: var(--call-hit);
+    --color-call-near: var(--call-near);
+    --color-call-miss: var(--call-miss);
     --color-live: var(--live);
     --color-live-foreground: var(--live-foreground);
-    --color-wicket: var(--wicket);
-    --color-pitch: var(--pitch);
 
+    /* shadcn names, pointed at the primitives */
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -55,88 +113,111 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+
+    /* Radius scale: 4 chips and inputs, 6 buttons, 10 cards, 14 sheets. */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+    --radius-lg: 10px;
+    --radius-xl: 14px;
+    --radius-2xl: 14px;
+    --radius-3xl: 14px;
+    --radius-4xl: 14px;
 }
 
-/* Dark: the outfield under lights. */
+/* Dark: the ground at night. */
 :root {
-    --outfield: #0E2A22;
-    --crease: #F5F7F2;
-    --pitch: #C9B78A;
-    --floodlight: #FFD23F;
-    --ball: #C8102E;
-    --scoreboard-grey: #8FA39A;
-    --outfield-raised: #133529; /* one step lighter: cards on the outfield */
-    --outfield-high: #1B4335;   /* two steps: hover and selected surfaces */
+    --night: #0A0E0D;        /* page: near-black, green undertone */
+    --stand: #111715;        /* cards and panels */
+    --stand-raised: #18211E; /* hover, selected rows, the scorebug */
+    --stand-high: #1F2A26;   /* popovers and sheets on dark */
+    --rule: rgb(230 238 234 / 0.08);
+    --rule-strong: rgb(230 238 234 / 0.14);
+    --sightscreen: #EAF0EC;  /* primary text and the score */
+    --ink-2: #A9B6B0;        /* names, labels */
+    --ink-3: #76847E;        /* metadata, units */
+    --ink-4: #4E5954;        /* disabled, placeholders */
+    --floodlight: #F2C744;   /* the one accent */
+    --floodlight-ink: #0A0E0D;
+    --field: #070A09;        /* inputs sit inset, darker than the page */
+    --scrim: rgb(5 7 6 / 0.72);
 
+    --ball-four: #4C8DFF;
+    --ball-six: #A77BFF;
+    --ball-wicket: #E5484D;
+    --ball-extra: #C9B78A;   /* pitch straw */
+    --call-hit: #3DBE7A;
+    --call-near: #C9B78A;
+    --call-miss: var(--ink-3);
     --live: var(--floodlight);
-    --live-foreground: var(--outfield);
-    --wicket: var(--ball);
+    --live-foreground: var(--floodlight-ink);
 
-    --background: var(--outfield);
-    --foreground: var(--crease);
-    --card: var(--outfield-raised);
-    --card-foreground: var(--crease);
-    --popover: var(--crease); /* sheets and menus are light surfaces */
-    --popover-foreground: var(--outfield);
+    --background: var(--night);
+    --foreground: var(--sightscreen);
+    --card: var(--stand);
+    --card-foreground: var(--sightscreen);
+    --popover: var(--stand-high);
+    --popover-foreground: var(--sightscreen);
     --primary: var(--floodlight);
-    --primary-foreground: var(--outfield);
-    --secondary: var(--outfield-high);
-    --secondary-foreground: var(--crease);
-    --muted: var(--outfield-high);
-    --muted-foreground: var(--scoreboard-grey);
-    --accent: var(--outfield-high);
-    --accent-foreground: var(--crease);
-    --destructive: #FF6B6B; /* readable on the dark outfield */
-    --border: rgb(245 247 242 / 12%);
-    --input: rgb(245 247 242 / 20%);
+    --primary-foreground: var(--floodlight-ink);
+    --secondary: var(--stand-raised);
+    --secondary-foreground: var(--sightscreen);
+    --muted: var(--stand-raised);
+    --muted-foreground: var(--ink-3);
+    --accent: var(--stand-high);
+    --accent-foreground: var(--sightscreen);
+    --destructive: var(--ball-wicket);
+    --border: var(--rule);
+    --input: var(--rule-strong);
     --ring: var(--floodlight);
-    --radius: 0.75rem;
+    --radius: 10px;
 
     --chart-1: var(--floodlight);
-    --chart-2: var(--pitch);
-    --chart-3: #5FB38A;
-    --chart-4: var(--scoreboard-grey);
-    --chart-5: var(--ball);
-    --sidebar: var(--outfield);
-    --sidebar-foreground: var(--crease);
+    --chart-2: var(--ball-four);
+    --chart-3: var(--call-hit);
+    --chart-4: var(--ink-3);
+    --chart-5: var(--ball-wicket);
+    --sidebar: var(--night);
+    --sidebar-foreground: var(--sightscreen);
     --sidebar-primary: var(--floodlight);
-    --sidebar-primary-foreground: var(--outfield);
-    --sidebar-accent: var(--outfield-high);
-    --sidebar-accent-foreground: var(--crease);
-    --sidebar-border: rgb(245 247 242 / 12%);
+    --sidebar-primary-foreground: var(--floodlight-ink);
+    --sidebar-accent: var(--stand-raised);
+    --sidebar-accent-foreground: var(--sightscreen);
+    --sidebar-border: var(--rule);
     --sidebar-ring: var(--floodlight);
 
     color-scheme: dark;
 }
 
-/* Light: forms, sheets, chat. Floodlight yellow has too little contrast on
-   white, so the primary action turns outfield green here. */
+/* Light: sign-in and long-form sheets. Floodlight yellow fails contrast on
+   white, so the primary action turns night on sightscreen here. */
 .theme-sheet {
-    --background: var(--crease);
-    --foreground: var(--outfield);
-    --card: var(--crease);
-    --card-foreground: var(--outfield);
-    --popover: var(--crease);
-    --popover-foreground: var(--outfield);
-    --primary: var(--outfield);
-    --primary-foreground: var(--crease);
-    --secondary: #E6EBE3;
-    --secondary-foreground: var(--outfield);
-    --muted: #E6EBE3;
-    --muted-foreground: #4F6359;
-    --accent: #E6EBE3;
-    --accent-foreground: var(--outfield);
-    --destructive: #B00E28;
-    --border: #D5DBD2;
-    --input: #B9C4B6;
-    --ring: #1F6B4F;
+    --sightscreen: #0A0E0D;
+    --ink-2: #4F5C56;
+    --ink-3: #5F6B65;
+    --ink-4: #98A39D;
+    --rule: #D9DFDA;
+    --rule-strong: #C3CBC5;
+    --field: #ECF0EC;
+    --ball-wicket: #C4262E;
+
+    --background: #F4F6F3;
+    --foreground: #0A0E0D;
+    --card: #F4F6F3;
+    --card-foreground: #0A0E0D;
+    --popover: #F4F6F3;
+    --popover-foreground: #0A0E0D;
+    --primary: #0A0E0D;
+    --primary-foreground: #F4F6F3;
+    --secondary: #E6EBE6;
+    --secondary-foreground: #0A0E0D;
+    --muted: #E6EBE6;
+    --muted-foreground: #4F5C56;
+    --accent: #E6EBE6;
+    --accent-foreground: #0A0E0D;
+    --destructive: #C4262E;
+    --border: var(--rule);
+    --input: var(--rule-strong);
+    --ring: #0A0E0D;
 
     color-scheme: light;
     background-color: var(--background);
@@ -148,13 +229,16 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-sm text-foreground antialiased;
   }
   html {
     @apply font-sans;
   }
   h1, h2, h3 {
-    @apply font-heading;
+    @apply tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
   }
 }
 

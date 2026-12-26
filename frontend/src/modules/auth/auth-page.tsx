@@ -3,7 +3,7 @@ import { AuthForm, type AuthMode } from './auth-form'
 import { useAuth } from './auth-store'
 import { safeNext } from './safe-next'
 
-/** `/login` and `/signup`, for direct links. Both return to `?next=` (D34). */
+/** `/login` and `/signup`, for direct links. Both return to `?next=`. */
 export function AuthPage({ mode }: { mode: AuthMode }) {
   const auth = useAuth()
   const navigate = useNavigate()
@@ -18,22 +18,23 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   return (
     <main className="flex min-h-dvh flex-col">
-      <header className="px-5 pt-5">
+      <header className="flex h-12 items-center border-b border-border px-4">
         <Link
           to={next}
-          className="rounded-sm font-heading text-xl font-bold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex items-baseline gap-1.5 rounded-sm text-[15px] font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          Krikbuzz Live
+          Krikbuzz
+          <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">Live</span>
         </Link>
       </header>
 
-      {/* The heading owns the dark space as a scoreboard line; the form sits on the light sheet below. */}
+      {/* A small, confident heading on the night surface; the form sits on the light sheet below. */}
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-end sm:justify-center sm:py-10">
-        <div className="px-6 pb-6">
-          <h1 id="auth-heading" className="text-7xl leading-[0.85] font-extrabold tracking-tight">
+        <div className="px-5 pb-5">
+          <h1 id="auth-heading" className="text-h1 font-semibold">
             {mode === 'login' ? 'Sign in' : 'Join the match'}
           </h1>
-          <p className="mt-3 max-w-xs text-muted-foreground">
+          <p className="mt-1.5 max-w-xs text-ink-2">
             {mode === 'login'
               ? 'Your predictions and chat are where you left them.'
               : 'Call each over, climb the leaderboard and chat with other fans.'}
@@ -41,7 +42,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         </div>
         <section
           aria-labelledby="auth-heading"
-          className="theme-sheet rounded-t-3xl px-6 pt-7 pb-[max(1.75rem,env(safe-area-inset-bottom))] shadow-[inset_0_2px_0_var(--pitch)] sm:rounded-3xl"
+          className="theme-sheet rounded-t-xl px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:rounded-xl"
         >
           <AuthForm
             mode={mode}
