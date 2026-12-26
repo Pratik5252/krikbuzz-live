@@ -79,7 +79,7 @@ The role is read from the database on every request, so the next call with that 
 
 ### The simulator
 
-On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-3 seconds and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later).
+On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-2.8 seconds, so fans see one at least every 3 seconds even when a save is slow, and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later).
 
 Every WebSocket message is a ball:
 

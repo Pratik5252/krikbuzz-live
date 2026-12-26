@@ -24,10 +24,18 @@ import { TeamsService } from './teams.service.js';
 export const DEMO_SLUG = 'demo';
 /** The demo's line-up and format. */
 const DEMO_MATCH = { teamA: 'IND', teamB: 'AUS', format: 'T20' as Format };
-/** A ball every 2-3 s, at random in that range. */
-export const DEFAULT_DELAY = { minDelayMs: 2000, maxDelayMs: 3000 } as const;
-/** The demo's ceiling: at least one ball every 3 s, looping forever. */
-const DEMO_MAX_DELAY_MS = 3000;
+/** The demo must show fans at least one ball every 3 s. */
+const DEMO_MAX_GAP_MS = 3000;
+/**
+ * Room left for a save that runs slower than the one before it. The wait
+ * subtracts the time the last save took, but the next save can still take
+ * longer, which delays the ball fans see by the difference.
+ */
+const SAVE_MARGIN_MS = 200;
+/** The demo's longest wait between balls. */
+const DEMO_MAX_DELAY_MS = DEMO_MAX_GAP_MS - SAVE_MARGIN_MS;
+/** A ball every 2-2.8 s, at random in that range. */
+export const DEFAULT_DELAY = { minDelayMs: 2000, maxDelayMs: DEMO_MAX_DELAY_MS } as const;
 
 /** A match this process is bowling. */
 interface Runner {
@@ -70,6 +78,8 @@ export class SimulatorService implements OnApplicationBootstrap, OnApplicationSh
   private readonly logger = new Logger(SimulatorService.name);
   private readonly runners = new Map<string, Runner>();
   private shuttingDown = false;
+  /** When the last demo loop bowled its final ball, until the next loop takes it over. */
+  private demoLastBallAt: number | null = null;
 
   constructor(
     private readonly repository: MatchesRepository,
@@ -224,19 +234,28 @@ export class SimulatorService implements OnApplicationBootstrap, OnApplicationSh
     };
     this.runners.set(row.id, runner);
     this.logger.log(`Bowling match ${row.id} (${row.slug}) from ball ${rebuilt.events.length + 1}`);
-    this.schedule(runner);
+    // The next demo loop counts its first gap from the last ball of the one before.
+    const sinceLastBall = row.slug === DEMO_SLUG && this.demoLastBallAt !== null ? Date.now() - this.demoLastBallAt : 0;
+    this.demoLastBallAt = null;
+    this.schedule(runner, sinceLastBall);
   }
 
-  private schedule(runner: Runner): void {
+  /**
+   * Sets the timer for the next ball. `elapsedMs` is how long the last tick
+   * took (mostly its save); it comes off the wait, so the time between balls
+   * is the random gap, not the gap plus the save.
+   */
+  private schedule(runner: Runner, elapsedMs = 0): void {
     if (this.shuttingDown || !runner.running) return;
-    const delay = runner.minDelayMs + Math.random() * (runner.maxDelayMs - runner.minDelayMs);
-    runner.timer = setTimeout(() => void this.tick(runner), delay);
+    const gap = runner.minDelayMs + Math.random() * (runner.maxDelayMs - runner.minDelayMs);
+    runner.timer = setTimeout(() => void this.tick(runner), Math.max(0, gap - elapsedMs));
   }
 
   /** One ball: draw on a copy, store, then commit and publish. */
   private async tick(runner: Runner): Promise<void> {
     runner.timer = null;
     if (!runner.running || this.runners.get(runner.row.id) !== runner) return;
+    const startedAt = Date.now();
 
     const draft = structuredClone(runner.state);
     const step = playBall(draft, runner.rng);
@@ -284,7 +303,7 @@ export class SimulatorService implements OnApplicationBootstrap, OnApplicationSh
       runner.failures += 1;
       this.logger.warn(`Ball not stored for match ${runner.row.id} (attempt ${runner.failures}): ${(error as Error).message}`);
     }
-    this.schedule(runner);
+    this.schedule(runner, Date.now() - startedAt);
   }
 
   /** Hands the finished match to the read cache and, for the demo, starts the next loop. */
@@ -294,10 +313,13 @@ export class SimulatorService implements OnApplicationBootstrap, OnApplicationSh
     const row: MatchRow = { ...runner.row, status: 'COMPLETED', resultTeamId };
     this.bus.publish({ kind: 'completed', view: { ...viewOf(runner), row, simulation: null } });
     this.logger.log(`Match ${row.id} (${row.slug}) completed: ${runner.state.result?.text}`);
-    if (row.slug === DEMO_SLUG) this.nextDemo(runner, runner.minDelayMs);
+    if (row.slug === DEMO_SLUG) {
+      this.demoLastBallAt = Date.now();
+      this.nextDemo(runner, 0);
+    }
   }
 
-  /** Starts the next demo loop after one normal gap, retrying until it is live. */
+  /** Starts the next demo loop after `delayMs`, retrying until it is live. */
   private nextDemo(previous: Runner, delayMs: number): void {
     if (this.shuttingDown) return;
     setTimeout(() => {
@@ -367,7 +389,9 @@ export function resolveDelays(slug: string, delays: Delays): { minDelayMs: numbe
   const maxDelayMs = delays.maxDelayMs ?? Math.max(minDelayMs, DEFAULT_DELAY.maxDelayMs);
   if (minDelayMs > maxDelayMs) throw new BadRequestException('minDelayMs must not be more than maxDelayMs');
   if (slug === DEMO_SLUG && maxDelayMs > DEMO_MAX_DELAY_MS) {
-    throw new BadRequestException(`The demo match must bowl at least one ball every ${DEMO_MAX_DELAY_MS / 1000} s`);
+    throw new BadRequestException(
+      `The demo match must show a ball at least every ${DEMO_MAX_GAP_MS / 1000} s, so maxDelayMs must be at most ${DEMO_MAX_DELAY_MS}`,
+    );
   }
   return { minDelayMs, maxDelayMs };
 }

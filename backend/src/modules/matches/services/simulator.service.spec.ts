@@ -49,7 +49,10 @@ class FakeRepository {
     const batting = this.innings.get(matchId) ?? 'IND';
     return { innings: [{ id: `${matchId}-1`, inningPhase: 1, battingTeamId: batting, bowlingTeamId: batting === 'IND' ? 'AUS' : 'IND' }], overs: [], balls: [] };
   }
+  /** How long each save takes, in fake time. */
+  saveDelayMs = 0;
   async saveBall(ball: NewBall) {
+    if (this.saveDelayMs) await new Promise((r) => setTimeout(r, this.saveDelayMs));
     if (this.fail) throw new Error('connection lost');
     this.saved.push(ball);
     return { seq: ++this.seq, createdAt: new Date(), inningsId: ball.inningsId ?? `inn-${ball.inningsNumber}`, overId: ball.overId ?? `over-${this.seq}` };
@@ -110,6 +113,22 @@ describe('SimulatorService', () => {
     simulator.onApplicationShutdown();
   });
 
+  it('keeps the gap fans see within 2-2.8 s when every save is slow', async () => {
+    const { repository, bus, simulator } = setup();
+    repository.saveDelayMs = 600;
+    const seenAt: number[] = [];
+    bus.events.subscribe((e) => {
+      if (e.kind === 'ball') seenAt.push(Date.now());
+    });
+    await simulator.onApplicationBootstrap();
+    await vi.advanceTimersByTimeAsync(60_000);
+    const gaps = seenAt.slice(1).map((t, i) => t - seenAt[i]!);
+    expect(gaps.length).toBeGreaterThanOrEqual(15);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(2000);
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(2800);
+    simulator.onApplicationShutdown();
+  });
+
   it('publishes nothing and keeps its state when the insert fails, then carries on (DB wins)', async () => {
     const { repository, simulator, balls } = setup();
     await simulator.onApplicationBootstrap();
@@ -140,6 +159,21 @@ describe('SimulatorService', () => {
     simulator.onApplicationShutdown();
   });
 
+  it('keeps the gap across a demo loop within 2.8 s', async () => {
+    const { repository, bus, simulator } = setup();
+    const seen: { matchId: string; at: number }[] = [];
+    bus.events.subscribe((e) => {
+      if (e.kind === 'ball') seen.push({ matchId: e.matchId, at: Date.now() });
+    });
+    await simulator.onApplicationBootstrap();
+    for (let i = 0; i < 400 && !seen.some((b) => b.matchId !== seen[0]!.matchId); i++) await vi.advanceTimersByTimeAsync(3000);
+    const first = seen.findIndex((b) => b.matchId !== seen[0]!.matchId);
+    expect(first).toBeGreaterThan(0);
+    expect(repository.matches).toHaveLength(2);
+    expect(seen[first]!.at - seen[first - 1]!.at).toBeLessThanOrEqual(2800);
+    simulator.onApplicationShutdown();
+  });
+
   it('stops and resumes a match', async () => {
     const { simulator, balls } = setup();
     await simulator.onApplicationBootstrap();
@@ -157,7 +191,8 @@ describe('SimulatorService', () => {
   it('keeps the demo at one ball every 3 s or faster', () => {
     expect(() => resolveDelays('demo', { maxDelayMs: 5000 })).toThrow(/3 s/);
     expect(resolveDelays('ind-v-aus', { minDelayMs: 4000, maxDelayMs: 8000 })).toEqual({ minDelayMs: 4000, maxDelayMs: 8000 });
-    expect(resolveDelays('demo', {})).toEqual({ minDelayMs: 2000, maxDelayMs: 3000 });
+    expect(resolveDelays('demo', {})).toEqual({ minDelayMs: 2000, maxDelayMs: 2800 });
+    expect(() => resolveDelays('demo', { maxDelayMs: 3000 })).toThrow();
     expect(() => resolveDelays('x', { minDelayMs: 3000, maxDelayMs: 2000 })).toThrow();
   });
 });
