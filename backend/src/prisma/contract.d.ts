@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'373a0913ffdd563f028ded5fc9c7f56138cf27f3240c862ab1a8020cb883ec09'>;
+  StorageHashBase<'9c1e256e355264dab1242e93797c8a62c7ada63da89a9e6a380a41434dde1232'>;
 export type ExecutionHash =
-  ExecutionHashBase<'7e69209064a6939a9919c4d79fffe9de89bcc4b6dfa8e20d51c795d8f2a86d39'>;
+  ExecutionHashBase<'0a99e36d6e011594a826ba441c7e137d052566d3fd7ccd663b8706d28933c4cb'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -400,13 +400,14 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 
 export namespace Models {
   export type public_AuthSession = {
+    claims: FieldOutputTypes['public']['AuthSession']['claims'];
     createdAt: FieldOutputTypes['public']['AuthSession']['createdAt'];
     expiresAt: FieldOutputTypes['public']['AuthSession']['expiresAt'];
+    familyExpiresAt: FieldOutputTypes['public']['AuthSession']['familyExpiresAt'];
     familyId: FieldOutputTypes['public']['AuthSession']['familyId'];
     id: FieldOutputTypes['public']['AuthSession']['id'];
-    replacedBy: FieldOutputTypes['public']['AuthSession']['replacedBy'];
-    revokedAt: FieldOutputTypes['public']['AuthSession']['revokedAt'];
-    tokenHash: FieldOutputTypes['public']['AuthSession']['tokenHash'];
+    revoked: FieldOutputTypes['public']['AuthSession']['revoked'];
+    usedAt: FieldOutputTypes['public']['AuthSession']['usedAt'];
     userId: FieldOutputTypes['public']['AuthSession']['userId'];
     user: public_User;
     readonly [RelationKeys]?: 'user';
@@ -592,11 +593,16 @@ type ContractBase = Omit<
           readonly table: {
             readonly auth_sessions: {
               columns: {
+                readonly claims: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
-                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
@@ -607,35 +613,40 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly family_expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
                 readonly family_id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly replaced_by: {
-                  readonly dataType: 'pg/uuid';
-                  readonly codecId: 'pg/uuid@1';
-                  readonly nullable: true;
+                readonly revoked: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
+                  };
                   readonly many: false;
                 };
-                readonly revoked_at: {
+                readonly used_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: true;
                   readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
-                readonly token_hash: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
                   readonly many: false;
                 };
                 readonly user_id: {
@@ -646,8 +657,14 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['token_hash'] }];
+              uniques: readonly [];
               indexes: readonly [
+                {
+                  readonly name: 'auth_sessions_family_expires_at_idx_db8e2f8d';
+                  readonly prefix: 'auth_sessions_family_expires_at_idx';
+                  readonly columns: readonly ['family_expires_at'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'auth_sessions_family_id_idx_027b534e';
                   readonly prefix: 'auth_sessions_family_id_idx';
@@ -1652,6 +1669,10 @@ type ContractBase = Omit<
         readonly models: {
           readonly AuthSession: {
             readonly fields: {
+              readonly claims: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -1668,29 +1689,33 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly familyId: {
+              readonly familyExpiresAt: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly id: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly replacedBy: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
-              };
-              readonly revokedAt: {
-                readonly nullable: true;
                 readonly type: {
                   readonly kind: 'scalar';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly tokenHash: {
+              readonly familyId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly revoked: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly usedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
               };
               readonly userId: {
                 readonly nullable: false;
@@ -1712,13 +1737,14 @@ type ContractBase = Omit<
               readonly table: 'auth_sessions';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly claims: { readonly column: 'claims' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly expiresAt: { readonly column: 'expires_at' };
+                readonly familyExpiresAt: { readonly column: 'family_expires_at' };
                 readonly familyId: { readonly column: 'family_id' };
                 readonly id: { readonly column: 'id' };
-                readonly replacedBy: { readonly column: 'replaced_by' };
-                readonly revokedAt: { readonly column: 'revoked_at' };
-                readonly tokenHash: { readonly column: 'token_hash' };
+                readonly revoked: { readonly column: 'revoked' };
+                readonly usedAt: { readonly column: 'used_at' };
                 readonly userId: { readonly column: 'user_id' };
               };
             };
@@ -2778,14 +2804,6 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
-        {
-          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'auth_sessions';
-            readonly field: 'id';
-            readonly namespace: 'public';
-          };
-        },
         {
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {

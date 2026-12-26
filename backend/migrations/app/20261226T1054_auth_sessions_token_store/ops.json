@@ -1,0 +1,684 @@
+[
+  {
+    "id": "dropConstraint.auth_sessions.auth_sessions_token_hash_key",
+    "label": "Drop constraint \"auth_sessions_token_hash_key\" on \"auth_sessions\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "auth_sessions_token_hash_key",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"auth_sessions_token_hash_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "auth_sessions_token_hash_key",
+          "public",
+          "\"public\".\"auth_sessions\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"auth_sessions_token_hash_key\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"auth_sessions_token_hash_key\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" DROP CONSTRAINT \"auth_sessions_token_hash_key\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"auth_sessions_token_hash_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "auth_sessions_token_hash_key",
+          "public",
+          "\"public\".\"auth_sessions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"auth_sessions_token_hash_key\" on \"auth_sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropDefault.auth_sessions.created_at",
+    "label": "Drop default on \"auth_sessions\".\"created_at\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "created_at",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"created_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "created_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"created_at\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop default on \"created_at\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ALTER COLUMN \"created_at\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"created_at\" has no default",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "created_at"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.auth_sessions.replaced_by",
+    "label": "Drop column \"replaced_by\" from \"auth_sessions\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "replaced_by",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"replaced_by\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "replaced_by"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"replaced_by\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"replaced_by\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" DROP COLUMN \"replaced_by\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"replaced_by\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "replaced_by"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"replaced_by\" on \"auth_sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.auth_sessions.revoked_at",
+    "label": "Drop column \"revoked_at\" from \"auth_sessions\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "revoked_at",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"revoked_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"revoked_at\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"revoked_at\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" DROP COLUMN \"revoked_at\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"revoked_at\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"revoked_at\" on \"auth_sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.auth_sessions.token_hash",
+    "label": "Drop column \"token_hash\" from \"auth_sessions\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "token_hash",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"token_hash\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "token_hash"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"token_hash\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"token_hash\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" DROP COLUMN \"token_hash\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"token_hash\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "token_hash"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"token_hash\" on \"auth_sessions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "column.public.auth_sessions.claims",
+    "label": "Add column \"claims\" to \"auth_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "claims",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"claims\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "claims"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"claims\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"claims\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ADD COLUMN \"claims\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"claims\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "claims"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"claims\" on \"auth_sessions\""
+        }
+      },
+      {
+        "description": "verify column \"claims\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "claims",
+          "text"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.auth_sessions.revoked",
+    "label": "Add column \"revoked\" to \"auth_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "revoked",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"revoked\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"revoked\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"revoked\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ADD COLUMN \"revoked\" bool DEFAULT false NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"revoked\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"revoked\" on \"auth_sessions\""
+        }
+      },
+      {
+        "description": "verify column \"revoked\" has type \"boolean\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked",
+          "boolean"
+        ]
+      },
+      {
+        "description": "verify column \"revoked\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "revoked",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.auth_sessions.used_at",
+    "label": "Add column \"used_at\" to \"auth_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "used_at",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"used_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "used_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"used_at\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"used_at\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ADD COLUMN \"used_at\" timestamptz(3)"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"used_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "used_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"used_at\" on \"auth_sessions\""
+        }
+      },
+      {
+        "description": "verify column \"used_at\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "used_at",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "alterType.auth_sessions.family_id",
+    "label": "Alter type of \"auth_sessions\".\"family_id\" to text",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "family_id",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"family_id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"family_id\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"family_id\" to text",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ALTER COLUMN \"family_id\" TYPE text USING \"family_id\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "auth_sessions",
+            "column": "family_id",
+            "by": "cast"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"family_id\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_id",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "alterType.auth_sessions.id",
+    "label": "Alter type of \"auth_sessions\".\"id\" to text",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "id",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"id\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "id"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"id\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "alter type of \"id\" to text",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ALTER COLUMN \"id\" TYPE text USING \"id\"::text",
+        "meta": {
+          "convertedColumn": {
+            "table": "auth_sessions",
+            "column": "id",
+            "by": "cast"
+          }
+        }
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"id\" has type \"text\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "id",
+          "text"
+        ]
+      }
+    ],
+    "meta": {
+      "warning": "TABLE_REWRITE"
+    }
+  },
+  {
+    "id": "column.auth_sessions.family_expires_at",
+    "label": "Add column family_expires_at to auth_sessions",
+    "summary": "Adds column family_expires_at to table auth_sessions",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "auth_sessions"
+      }
+    },
+    "operationClass": "additive",
+    "precheck": [
+      {
+        "description": "ensure column \"family_expires_at\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_expires_at"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"family_expires_at\" on \"auth_sessions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"family_expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ADD COLUMN \"family_expires_at\" timestamptz(3) DEFAULT ('epoch') NOT NULL"
+      },
+      {
+        "description": "drop temporary default from column \"family_expires_at\"",
+        "sql": "ALTER TABLE \"public\".\"auth_sessions\" ALTER COLUMN \"family_expires_at\" DROP DEFAULT"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"family_expires_at\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_expires_at"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"family_expires_at\" on \"auth_sessions\""
+        }
+      },
+      {
+        "description": "verify column \"family_expires_at\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_expires_at",
+          "NO"
+        ]
+      },
+      {
+        "description": "verify column \"family_expires_at\" has no default after temporary default removal",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"column_default\" IS NOT NULL)) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_expires_at"
+        ]
+      },
+      {
+        "description": "verify column \"family_expires_at\" has type \"timestamp(3) with time zone\"",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_attribute\" AS \"a\" INNER JOIN \"pg_class\" AS \"c\" ON \"c\".\"oid\" = \"a\".\"attrelid\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"relnamespace\" WHERE (\"n\".\"nspname\" = $1 AND \"c\".\"relname\" = $2 AND \"a\".\"attname\" = $3 AND (format_type(\"a\".\"atttypid\", \"a\".\"atttypmod\")) = $4 AND NOT (\"a\".\"attisdropped\"))) AS \"result\"",
+        "params": [
+          "public",
+          "auth_sessions",
+          "family_expires_at",
+          "timestamp(3) with time zone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.auth_sessions.auth_sessions_family_expires_at_idx_db8e2f8d",
+    "label": "Create index \"auth_sessions_family_expires_at_idx_db8e2f8d\" on \"auth_sessions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "auth_sessions_family_expires_at_idx_db8e2f8d",
+        "table": "auth_sessions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"auth_sessions_family_expires_at_idx_db8e2f8d\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"auth_sessions_family_expires_at_idx_db8e2f8d\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"auth_sessions_family_expires_at_idx_db8e2f8d\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"auth_sessions_family_expires_at_idx_db8e2f8d\"",
+        "sql": "CREATE INDEX \"auth_sessions_family_expires_at_idx_db8e2f8d\" ON \"public\".\"auth_sessions\" (\"family_expires_at\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"auth_sessions_family_expires_at_idx_db8e2f8d\" exists on \"auth_sessions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"auth_sessions_family_expires_at_idx_db8e2f8d\"",
+          "i",
+          "I",
+          "\"public\".\"auth_sessions\"",
+          "btree",
+          "[\"family_expires_at\"]",
+          "[0]"
+        ]
+      }
+    ]
+  }
+]

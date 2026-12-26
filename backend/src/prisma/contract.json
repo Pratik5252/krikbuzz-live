@@ -184,6 +184,13 @@
         "models": {
           "AuthSession": {
             "fields": {
+              "claims": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -204,29 +211,8 @@
                   }
                 }
               },
-              "familyId": {
+              "familyExpiresAt": {
                 "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "id": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "replacedBy": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/uuid@1",
-                  "kind": "scalar"
-                }
-              },
-              "revokedAt": {
-                "nullable": true,
                 "type": {
                   "codecId": "pg/timestamptz-date@1",
                   "kind": "scalar",
@@ -235,11 +221,35 @@
                   }
                 }
               },
-              "tokenHash": {
+              "familyId": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "revoked": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/bool@1",
+                  "kind": "scalar"
+                }
+              },
+              "usedAt": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
                 }
               },
               "userId": {
@@ -270,11 +280,17 @@
             },
             "storage": {
               "fields": {
+                "claims": {
+                  "column": "claims"
+                },
                 "createdAt": {
                   "column": "created_at"
                 },
                 "expiresAt": {
                   "column": "expires_at"
+                },
+                "familyExpiresAt": {
+                  "column": "family_expires_at"
                 },
                 "familyId": {
                   "column": "family_id"
@@ -282,14 +298,11 @@
                 "id": {
                   "column": "id"
                 },
-                "replacedBy": {
-                  "column": "replaced_by"
+                "revoked": {
+                  "column": "revoked"
                 },
-                "revokedAt": {
-                  "column": "revoked_at"
-                },
-                "tokenHash": {
-                  "column": "token_hash"
+                "usedAt": {
+                  "column": "used_at"
                 },
                 "userId": {
                   "column": "user_id"
@@ -1792,13 +1805,14 @@
           "table": {
             "auth_sessions": {
               "columns": {
+                "claims": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
-                  "default": {
-                    "expression": "now()",
-                    "kind": "function"
-                  },
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
@@ -1812,33 +1826,40 @@
                     "precision": 3
                   }
                 },
+                "family_expires_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
                 "family_id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
                 "id": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
                   "nullable": false
                 },
-                "replaced_by": {
-                  "codecId": "pg/uuid@1",
-                  "dataType": "pg/uuid",
-                  "nullable": true
+                "revoked": {
+                  "codecId": "pg/bool@1",
+                  "dataType": "pg/bool",
+                  "default": {
+                    "kind": "literal",
+                    "value": false
+                  },
+                  "nullable": false
                 },
-                "revoked_at": {
+                "used_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
                   "nullable": true,
                   "typeParams": {
                     "precision": 3
                   }
-                },
-                "token_hash": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "nullable": false
                 },
                 "user_id": {
                   "codecId": "pg/uuid@1",
@@ -1871,6 +1892,14 @@
               "indexes": [
                 {
                   "columns": [
+                    "family_expires_at"
+                  ],
+                  "name": "auth_sessions_family_expires_at_idx_db8e2f8d",
+                  "prefix": "auth_sessions_family_expires_at_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
                     "family_id"
                   ],
                   "name": "auth_sessions_family_id_idx_027b534e",
@@ -1891,13 +1920,7 @@
                   "id"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "token_hash"
-                  ]
-                }
-              ]
+              "uniques": []
             },
             "ball_records": {
               "checks": [
@@ -3181,23 +3204,12 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "373a0913ffdd563f028ded5fc9c7f56138cf27f3240c862ab1a8020cb883ec09"
+    "storageHash": "9c1e256e355264dab1242e93797c8a62c7ada63da89a9e6a380a41434dde1232"
   },
   "execution": {
-    "executionHash": "7e69209064a6939a9919c4d79fffe9de89bcc4b6dfa8e20d51c795d8f2a86d39",
+    "executionHash": "0a99e36d6e011594a826ba441c7e137d052566d3fd7ccd663b8706d28933c4cb",
     "mutations": {
       "defaults": [
-        {
-          "onCreate": {
-            "id": "uuidv7",
-            "kind": "generator"
-          },
-          "ref": {
-            "entry": "auth_sessions",
-            "field": "id",
-            "namespace": "public"
-          }
-        },
         {
           "onCreate": {
             "id": "uuidv7",
