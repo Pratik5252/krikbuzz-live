@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'de0326a8209b6a1a2663b6c532079b8e86f21dae6728979fa9cb63826a867b5e'>;
+  StorageHashBase<'373a0913ffdd563f028ded5fc9c7f56138cf27f3240c862ab1a8020cb883ec09'>;
 export type ExecutionHash =
-  ExecutionHashBase<'0088c17d621b020e0cc8901da283a90c4aafcd616a9f7a4974e3d38b2f989d91'>;
+  ExecutionHashBase<'7e69209064a6939a9919c4d79fffe9de89bcc4b6dfa8e20d51c795d8f2a86d39'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -290,7 +290,47 @@ type DefaultLiteralValue<CodecId extends string, Encoded> = CodecId extends keyo
   : Encoded;
 type ParameterizedOutputTypeFunctions = PgParameterizedOutputTypes;
 
-type FieldTypeOverrides = {};
+type FieldTypeOverrides = {
+  readonly public: {
+    readonly models: {
+      readonly BallRecord: {
+        readonly extraType: {
+          readonly output: 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
+          readonly input: 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
+        };
+        readonly wicketType: {
+          readonly output: 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
+          readonly input: 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
+        };
+      };
+      readonly Match: {
+        readonly format: { readonly output: 'T20' | 'ODI'; readonly input: 'T20' | 'ODI' };
+        readonly status: {
+          readonly output: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+          readonly input: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+        };
+      };
+      readonly Over: {
+        readonly status: {
+          readonly output: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+          readonly input: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+        };
+      };
+      readonly Player: {
+        readonly type: {
+          readonly output: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKET_KEEPER';
+          readonly input: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKET_KEEPER';
+        };
+      };
+      readonly PlayerSkill: {
+        readonly bowlingStyle: {
+          readonly output: 'PACE' | 'SPIN';
+          readonly input: 'PACE' | 'SPIN';
+        };
+      };
+    };
+  };
+};
 export type FieldOutputTypes = FieldTypesFromDomain<
   ContractBase['domain']['namespaces'],
   CodecTypes,
@@ -307,7 +347,42 @@ export type FieldInputTypes = FieldTypesFromDomain<
   'input',
   ContractBase['storage']['namespaces']
 >;
-type ColumnTypeOverrides = {};
+type ColumnTypeOverrides = {
+  readonly public: {
+    readonly ball_records: {
+      readonly extra_type: {
+        readonly output: 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
+        readonly input: 'WIDE' | 'NO_BALL' | 'BYE' | 'LEG_BYE';
+      };
+      readonly wicket_type: {
+        readonly output: 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
+        readonly input: 'BOWLED' | 'CAUGHT' | 'LBW' | 'RUN_OUT' | 'STUMPED' | 'HIT_WICKET';
+      };
+    };
+    readonly matches: {
+      readonly format: { readonly output: 'T20' | 'ODI'; readonly input: 'T20' | 'ODI' };
+      readonly status: {
+        readonly output: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+        readonly input: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+      };
+    };
+    readonly overs: {
+      readonly status: {
+        readonly output: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+        readonly input: 'UPCOMING' | 'LIVE' | 'COMPLETED';
+      };
+    };
+    readonly player_skills: {
+      readonly bowling_style: { readonly output: 'PACE' | 'SPIN'; readonly input: 'PACE' | 'SPIN' };
+    };
+    readonly players: {
+      readonly type: {
+        readonly output: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKET_KEEPER';
+        readonly input: 'BATTER' | 'BOWLER' | 'ALL_ROUNDER' | 'WICKET_KEEPER';
+      };
+    };
+  };
+};
 export type StorageColumnTypes = ColumnTypesFromStorage<
   ContractBase['storage'],
   CodecTypes,
@@ -324,32 +399,176 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
-  export type public_Post = {
-    authorId: FieldOutputTypes['public']['Post']['authorId'];
-    content: FieldOutputTypes['public']['Post']['content'];
-    createdAt: FieldOutputTypes['public']['Post']['createdAt'];
-    id: FieldOutputTypes['public']['Post']['id'];
-    title: FieldOutputTypes['public']['Post']['title'];
-    updatedAt: FieldOutputTypes['public']['Post']['updatedAt'];
-    author: public_User;
-    readonly [RelationKeys]?: 'author';
+  export type public_AuthSession = {
+    createdAt: FieldOutputTypes['public']['AuthSession']['createdAt'];
+    expiresAt: FieldOutputTypes['public']['AuthSession']['expiresAt'];
+    familyId: FieldOutputTypes['public']['AuthSession']['familyId'];
+    id: FieldOutputTypes['public']['AuthSession']['id'];
+    replacedBy: FieldOutputTypes['public']['AuthSession']['replacedBy'];
+    revokedAt: FieldOutputTypes['public']['AuthSession']['revokedAt'];
+    tokenHash: FieldOutputTypes['public']['AuthSession']['tokenHash'];
+    userId: FieldOutputTypes['public']['AuthSession']['userId'];
+    user: public_User;
+    readonly [RelationKeys]?: 'user';
+  };
+  export type public_BallRecord = {
+    batterId: FieldOutputTypes['public']['BallRecord']['batterId'];
+    batterRuns: FieldOutputTypes['public']['BallRecord']['batterRuns'];
+    createdAt: FieldOutputTypes['public']['BallRecord']['createdAt'];
+    dismissedPlayerId: FieldOutputTypes['public']['BallRecord']['dismissedPlayerId'];
+    extraType: FieldOutputTypes['public']['BallRecord']['extraType'];
+    extras: FieldOutputTypes['public']['BallRecord']['extras'];
+    inningsId: FieldOutputTypes['public']['BallRecord']['inningsId'];
+    isValidDelivery: FieldOutputTypes['public']['BallRecord']['isValidDelivery'];
+    matchId: FieldOutputTypes['public']['BallRecord']['matchId'];
+    nonStrikerId: FieldOutputTypes['public']['BallRecord']['nonStrikerId'];
+    overId: FieldOutputTypes['public']['BallRecord']['overId'];
+    seq: FieldOutputTypes['public']['BallRecord']['seq'];
+    wicketType: FieldOutputTypes['public']['BallRecord']['wicketType'];
+    batter: public_Player;
+    dismissedPlayer: public_Player | null;
+    innings: public_Innings;
+    match: public_Match;
+    nonStriker: public_Player;
+    over: public_Over;
+    readonly [RelationKeys]?:
+      'batter' | 'dismissedPlayer' | 'innings' | 'match' | 'nonStriker' | 'over';
+  };
+  export type public_Innings = {
+    battingTeamId: FieldOutputTypes['public']['Innings']['battingTeamId'];
+    bowlingTeamId: FieldOutputTypes['public']['Innings']['bowlingTeamId'];
+    createdAt: FieldOutputTypes['public']['Innings']['createdAt'];
+    id: FieldOutputTypes['public']['Innings']['id'];
+    inningPhase: FieldOutputTypes['public']['Innings']['inningPhase'];
+    matchId: FieldOutputTypes['public']['Innings']['matchId'];
+    updatedAt: FieldOutputTypes['public']['Innings']['updatedAt'];
+    balls: public_BallRecord[];
+    battingTeam: public_Team;
+    bowlingTeam: public_Team;
+    match: public_Match;
+    overs: public_Over[];
+    readonly [RelationKeys]?: 'balls' | 'battingTeam' | 'bowlingTeam' | 'match' | 'overs';
+  };
+  export type public_Match = {
+    createdAt: FieldOutputTypes['public']['Match']['createdAt'];
+    format: FieldOutputTypes['public']['Match']['format'];
+    id: FieldOutputTypes['public']['Match']['id'];
+    resultTeamId: FieldOutputTypes['public']['Match']['resultTeamId'];
+    slug: FieldOutputTypes['public']['Match']['slug'];
+    status: FieldOutputTypes['public']['Match']['status'];
+    teamAId: FieldOutputTypes['public']['Match']['teamAId'];
+    teamBId: FieldOutputTypes['public']['Match']['teamBId'];
+    tossWonId: FieldOutputTypes['public']['Match']['tossWonId'];
+    updatedAt: FieldOutputTypes['public']['Match']['updatedAt'];
+    balls: public_BallRecord[];
+    innings: public_Innings[];
+    resultTeam: public_Team | null;
+    teamA: public_Team;
+    teamB: public_Team;
+    tossWon: public_Team | null;
+    readonly [RelationKeys]?: 'balls' | 'innings' | 'resultTeam' | 'teamA' | 'teamB' | 'tossWon';
+  };
+  export type public_Over = {
+    bowlerId: FieldOutputTypes['public']['Over']['bowlerId'];
+    completedAt: FieldOutputTypes['public']['Over']['completedAt'];
+    createdAt: FieldOutputTypes['public']['Over']['createdAt'];
+    id: FieldOutputTypes['public']['Over']['id'];
+    inningsId: FieldOutputTypes['public']['Over']['inningsId'];
+    overNumber: FieldOutputTypes['public']['Over']['overNumber'];
+    startedAt: FieldOutputTypes['public']['Over']['startedAt'];
+    status: FieldOutputTypes['public']['Over']['status'];
+    balls: public_BallRecord[];
+    bowler: public_Player;
+    innings: public_Innings;
+    readonly [RelationKeys]?: 'balls' | 'bowler' | 'innings';
+  };
+  export type public_Player = {
+    active: FieldOutputTypes['public']['Player']['active'];
+    battingOrder: FieldOutputTypes['public']['Player']['battingOrder'];
+    bowlingOrder: FieldOutputTypes['public']['Player']['bowlingOrder'];
+    createdAt: FieldOutputTypes['public']['Player']['createdAt'];
+    id: FieldOutputTypes['public']['Player']['id'];
+    name: FieldOutputTypes['public']['Player']['name'];
+    teamId: FieldOutputTypes['public']['Player']['teamId'];
+    type: FieldOutputTypes['public']['Player']['type'];
+    updatedAt: FieldOutputTypes['public']['Player']['updatedAt'];
+    ballsAsNonStriker: public_BallRecord[];
+    ballsFaced: public_BallRecord[];
+    dismissals: public_BallRecord[];
+    oversBowled: public_Over[];
+    skills: public_PlayerSkill | null;
+    team: public_Team;
+    readonly [RelationKeys]?:
+      'ballsAsNonStriker' | 'ballsFaced' | 'dismissals' | 'oversBowled' | 'skills' | 'team';
+  };
+  export type public_PlayerSkill = {
+    aggression: FieldOutputTypes['public']['PlayerSkill']['aggression'];
+    batting: FieldOutputTypes['public']['PlayerSkill']['batting'];
+    bowling: FieldOutputTypes['public']['PlayerSkill']['bowling'];
+    bowlingStyle: FieldOutputTypes['public']['PlayerSkill']['bowlingStyle'];
+    control: FieldOutputTypes['public']['PlayerSkill']['control'];
+    playerId: FieldOutputTypes['public']['PlayerSkill']['playerId'];
+    updatedAt: FieldOutputTypes['public']['PlayerSkill']['updatedAt'];
+    player: public_Player;
+    readonly [RelationKeys]?: 'player';
+  };
+  export type public_Team = {
+    active: FieldOutputTypes['public']['Team']['active'];
+    code: FieldOutputTypes['public']['Team']['code'];
+    createdAt: FieldOutputTypes['public']['Team']['createdAt'];
+    id: FieldOutputTypes['public']['Team']['id'];
+    name: FieldOutputTypes['public']['Team']['name'];
+    updatedAt: FieldOutputTypes['public']['Team']['updatedAt'];
+    inningsBatting: public_Innings[];
+    inningsBowling: public_Innings[];
+    matchesAsTeamA: public_Match[];
+    matchesAsTeamB: public_Match[];
+    matchesWon: public_Match[];
+    players: public_Player[];
+    tossesWon: public_Match[];
+    readonly [RelationKeys]?:
+      | 'inningsBatting'
+      | 'inningsBowling'
+      | 'matchesAsTeamA'
+      | 'matchesAsTeamB'
+      | 'matchesWon'
+      | 'players'
+      | 'tossesWon';
   };
   export type public_User = {
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
     id: FieldOutputTypes['public']['User']['id'];
+    isDeleted: FieldOutputTypes['public']['User']['isDeleted'];
     name: FieldOutputTypes['public']['User']['name'];
+    passwordHash: FieldOutputTypes['public']['User']['passwordHash'];
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
-    username: FieldOutputTypes['public']['User']['username'];
-    posts: public_Post[];
-    readonly [RelationKeys]?: 'posts';
+    userTypeId: FieldOutputTypes['public']['User']['userTypeId'];
+    authSessions: public_AuthSession[];
+    userType: public_UserType;
+    readonly [RelationKeys]?: 'authSessions' | 'userType';
+  };
+  export type public_UserType = {
+    createdAt: FieldOutputTypes['public']['UserType']['createdAt'];
+    id: FieldOutputTypes['public']['UserType']['id'];
+    type: FieldOutputTypes['public']['UserType']['type'];
+    users: public_User[];
+    readonly [RelationKeys]?: 'users';
   };
 }
 
 export declare const models: {
   public: {
-    Post: Models.public_Post;
+    AuthSession: Models.public_AuthSession;
+    BallRecord: Models.public_BallRecord;
+    Innings: Models.public_Innings;
+    Match: Models.public_Match;
+    Over: Models.public_Over;
+    Player: Models.public_Player;
+    PlayerSkill: Models.public_PlayerSkill;
+    Team: Models.public_Team;
     User: Models.public_User;
+    UserType: Models.public_UserType;
   };
 };
 
@@ -371,21 +590,882 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
-            readonly Post: {
+            readonly auth_sessions: {
               columns: {
-                readonly authorId: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly expires_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly family_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly content: {
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly replaced_by: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly revoked_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly token_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['token_hash'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'auth_sessions_family_id_idx_027b534e';
+                  readonly prefix: 'auth_sessions_family_id_idx';
+                  readonly columns: readonly ['family_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'auth_sessions_user_id_idx_6c952402';
+                  readonly prefix: 'auth_sessions_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'auth_sessions';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly ball_records: {
+              columns: {
+                readonly batter_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly batter_runs: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly dismissed_player_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly extra_type: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                   readonly many: false;
                 };
-                readonly createdAt: {
+                readonly extras: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
+                  };
+                  readonly many: false;
+                };
+                readonly innings_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly is_valid_delivery: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly non_striker_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly over_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly seq: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'function';
+                    readonly expression: 'autoincrement()';
+                  };
+                  readonly many: false;
+                };
+                readonly wicket_type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['seq'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'ball_records_batter_id_idx_ad30d235';
+                  readonly prefix: 'ball_records_batter_id_idx';
+                  readonly columns: readonly ['batter_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_dismissed_player_id_idx_3ddb3231';
+                  readonly prefix: 'ball_records_dismissed_player_id_idx';
+                  readonly columns: readonly ['dismissed_player_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_innings_id_idx_7a19daf1';
+                  readonly prefix: 'ball_records_innings_id_idx';
+                  readonly columns: readonly ['innings_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_match_id_idx_105a9a80';
+                  readonly prefix: 'ball_records_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_match_id_seq_idx_86291b43';
+                  readonly prefix: 'ball_records_match_id_seq_idx';
+                  readonly columns: readonly ['match_id', 'seq'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_non_striker_id_idx_fa5fa2c5';
+                  readonly prefix: 'ball_records_non_striker_id_idx';
+                  readonly columns: readonly ['non_striker_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'ball_records_over_id_idx_820144ed';
+                  readonly prefix: 'ball_records_over_id_idx';
+                  readonly columns: readonly ['over_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['batter_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['dismissed_player_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['innings_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['non_striker_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'ball_records';
+                    readonly columns: readonly ['over_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'overs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly innings: {
+              columns: {
+                readonly batting_team_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly bowling_team_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly inning_phase: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['match_id', 'inning_phase'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'innings_batting_team_id_idx_5a329d84';
+                  readonly prefix: 'innings_batting_team_id_idx';
+                  readonly columns: readonly ['batting_team_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'innings_bowling_team_id_idx_9a9e9460';
+                  readonly prefix: 'innings_bowling_team_id_idx';
+                  readonly columns: readonly ['bowling_team_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'innings_match_id_idx_105a9a80';
+                  readonly prefix: 'innings_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings';
+                    readonly columns: readonly ['batting_team_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings';
+                    readonly columns: readonly ['bowling_team_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly matches: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly format: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly result_team_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly slug: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'UPCOMING'>;
+                  };
+                  readonly many: false;
+                };
+                readonly team_a_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly team_b_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly toss_won: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'matches_live_slug_key_31c61668';
+                  readonly prefix: 'matches_live_slug_key';
+                  readonly columns: readonly ['slug'];
+                  readonly where: "(status = 'LIVE')";
+                  readonly unique: true;
+                },
+                {
+                  readonly name: 'matches_result_team_id_idx_91d705e1';
+                  readonly prefix: 'matches_result_team_id_idx';
+                  readonly columns: readonly ['result_team_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'matches_team_a_id_idx_5e42b402';
+                  readonly prefix: 'matches_team_a_id_idx';
+                  readonly columns: readonly ['team_a_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'matches_team_b_id_idx_bfe8c9b5';
+                  readonly prefix: 'matches_team_b_id_idx';
+                  readonly columns: readonly ['team_b_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'matches_toss_won_idx_209907b6';
+                  readonly prefix: 'matches_toss_won_idx';
+                  readonly columns: readonly ['toss_won'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['result_team_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['team_a_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['team_b_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['toss_won'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly overs: {
+              columns: {
+                readonly bowler_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly completed_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly innings_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly over_number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly started_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly status: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'UPCOMING'>;
+                  };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['innings_id', 'over_number'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'overs_bowler_id_idx_3e3bbeb5';
+                  readonly prefix: 'overs_bowler_id_idx';
+                  readonly columns: readonly ['bowler_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'overs_innings_id_idx_7a19daf1';
+                  readonly prefix: 'overs_innings_id_idx';
+                  readonly columns: readonly ['innings_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'overs';
+                    readonly columns: readonly ['bowler_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'overs';
+                    readonly columns: readonly ['innings_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly player_skills: {
+              columns: {
+                readonly aggression: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly batting: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly bowling: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly bowling_style: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly control: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly player_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['player_id'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'player_skills';
+                    readonly columns: readonly ['player_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly players: {
+              columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly batting_order: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly bowling_order: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly team_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly type: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['team_id', 'batting_order'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'players_team_id_idx_d177da93';
+                  readonly prefix: 'players_team_id_idx';
+                  readonly columns: readonly ['team_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'players';
+                    readonly columns: readonly ['team_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'teams';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly teams: {
+              columns: {
+                readonly active: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', true>;
+                  };
+                  readonly many: false;
+                };
+                readonly code: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly name: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['code'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
+            };
+            readonly user_types: {
+              columns: {
+                readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
@@ -403,48 +1483,21 @@ type ContractBase = Omit<
                   };
                   readonly many: false;
                 };
-                readonly title: {
+                readonly type: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly updatedAt: {
-                  readonly dataType: 'pg/timestamptz';
-                  readonly codecId: 'pg/timestamptz-date@1';
-                  readonly nullable: false;
-                  readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
-              indexes: readonly [
-                {
-                  readonly name: 'Post_authorId_idx_e47547ed';
-                  readonly prefix: 'Post_authorId_idx';
-                  readonly columns: readonly ['authorId'];
-                  readonly unique: false;
-                },
-              ];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'Post';
-                    readonly columns: readonly ['authorId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'User';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
+              uniques: readonly [{ readonly columns: readonly ['type'] }];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
-            readonly User: {
+            readonly users: {
               columns: {
-                readonly createdAt: {
+                readonly created_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
@@ -459,39 +1512,108 @@ type ContractBase = Omit<
                   readonly many: false;
                 };
                 readonly id: {
-                  readonly dataType: 'pg/int4';
-                  readonly codecId: 'pg/int4@1';
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly is_deleted: {
+                  readonly dataType: 'pg/bool';
+                  readonly codecId: 'pg/bool@1';
                   readonly nullable: false;
                   readonly default: {
-                    readonly kind: 'function';
-                    readonly expression: 'autoincrement()';
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/bool@1', false>;
                   };
                   readonly many: false;
                 };
                 readonly name: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                  readonly nullable: false;
                   readonly many: false;
                 };
-                readonly updatedAt: {
+                readonly password_hash: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly updated_at: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
-                readonly username: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: true;
+                readonly user_type_id: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
                   readonly many: false;
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['email'] }];
-              indexes: readonly [];
-              foreignKeys: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'users_user_type_id_idx_644959e1';
+                  readonly prefix: 'users_user_type_id_idx';
+                  readonly columns: readonly ['user_type_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
+                    readonly columns: readonly ['user_type_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'user_types';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+          };
+          readonly valueSet: {
+            readonly BowlingStyle: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['PACE', 'SPIN'];
+            };
+            readonly ExtraType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['WIDE', 'NO_BALL', 'BYE', 'LEG_BYE'];
+            };
+            readonly MatchFormat: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['T20', 'ODI'];
+            };
+            readonly MatchStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['UPCOMING', 'LIVE', 'COMPLETED'];
+            };
+            readonly OverStatus: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['UPCOMING', 'LIVE', 'COMPLETED'];
+            };
+            readonly PlayerType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKET_KEEPER'];
+            };
+            readonly WicketType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'BOWLED',
+                'CAUGHT',
+                'LBW',
+                'RUN_OUT',
+                'STUMPED',
+                'HIT_WICKET',
+              ];
             };
           };
         };
@@ -504,22 +1626,262 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly Post: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
-    readonly User: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+    readonly auth_sessions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'AuthSession';
+    };
+    readonly ball_records: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'BallRecord';
+    };
+    readonly innings: { readonly namespace: 'public' & NamespaceId; readonly model: 'Innings' };
+    readonly matches: { readonly namespace: 'public' & NamespaceId; readonly model: 'Match' };
+    readonly overs: { readonly namespace: 'public' & NamespaceId; readonly model: 'Over' };
+    readonly player_skills: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'PlayerSkill';
+    };
+    readonly players: { readonly namespace: 'public' & NamespaceId; readonly model: 'Player' };
+    readonly teams: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+    readonly user_types: { readonly namespace: 'public' & NamespaceId; readonly model: 'UserType' };
+    readonly users: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
-          readonly Post: {
+          readonly AuthSession: {
             readonly fields: {
-              readonly authorId: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly expiresAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly familyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly replacedBy: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly revokedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly tokenHash: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'auth_sessions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly expiresAt: { readonly column: 'expires_at' };
+                readonly familyId: { readonly column: 'family_id' };
+                readonly id: { readonly column: 'id' };
+                readonly replacedBy: { readonly column: 'replaced_by' };
+                readonly revokedAt: { readonly column: 'revoked_at' };
+                readonly tokenHash: { readonly column: 'token_hash' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
+          readonly BallRecord: {
+            readonly fields: {
+              readonly batterId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly batterRuns: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly content: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly dismissedPlayerId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly extraType: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly extras: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly inningsId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isValidDelivery: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly matchId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly nonStrikerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly overId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly seq: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly wicketType: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly batter: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['batterId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly dismissedPlayer: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['dismissedPlayerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly innings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Innings';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['inningsId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly match: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['matchId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly nonStriker: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['nonStrikerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly over: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Over' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['overId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'ball_records';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly batterId: { readonly column: 'batter_id' };
+                readonly batterRuns: { readonly column: 'batter_runs' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly dismissedPlayerId: { readonly column: 'dismissed_player_id' };
+                readonly extraType: { readonly column: 'extra_type' };
+                readonly extras: { readonly column: 'extras' };
+                readonly inningsId: { readonly column: 'innings_id' };
+                readonly isValidDelivery: { readonly column: 'is_valid_delivery' };
+                readonly matchId: { readonly column: 'match_id' };
+                readonly nonStrikerId: { readonly column: 'non_striker_id' };
+                readonly overId: { readonly column: 'over_id' };
+                readonly seq: { readonly column: 'seq' };
+                readonly wicketType: { readonly column: 'wicket_type' };
+              };
+            };
+          };
+          readonly Innings: {
+            readonly fields: {
+              readonly battingTeamId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly bowlingTeamId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
               readonly createdAt: {
                 readonly nullable: false;
@@ -531,9 +1893,352 @@ type ContractBase = Omit<
               };
               readonly id: {
                 readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly inningPhase: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
-              readonly title: {
+              readonly matchId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly balls: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['inningsId'];
+                };
+              };
+              readonly battingTeam: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['battingTeamId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly bowlingTeam: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['bowlingTeamId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly match: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['matchId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly overs: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Over' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['inningsId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'innings';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly battingTeamId: { readonly column: 'batting_team_id' };
+                readonly bowlingTeamId: { readonly column: 'bowling_team_id' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly inningPhase: { readonly column: 'inning_phase' };
+                readonly matchId: { readonly column: 'match_id' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly Match: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly format: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly resultTeamId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly slug: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly teamAId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly teamBId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly tossWonId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly balls: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['matchId'];
+                };
+              };
+              readonly innings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Innings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['matchId'];
+                };
+              };
+              readonly resultTeam: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['resultTeamId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly teamA: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['teamAId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly teamB: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['teamBId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly tossWon: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
+                readonly cardinality: 'N:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['tossWonId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'matches';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly format: { readonly column: 'format' };
+                readonly id: { readonly column: 'id' };
+                readonly resultTeamId: { readonly column: 'result_team_id' };
+                readonly slug: { readonly column: 'slug' };
+                readonly status: { readonly column: 'status' };
+                readonly teamAId: { readonly column: 'team_a_id' };
+                readonly teamBId: { readonly column: 'team_b_id' };
+                readonly tossWonId: { readonly column: 'toss_won' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly Over: {
+            readonly fields: {
+              readonly bowlerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly completedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly inningsId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly overNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly startedAt: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly status: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly balls: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['overId'];
+                };
+              };
+              readonly bowler: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['bowlerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly innings: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Innings';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['inningsId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'overs';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly bowlerId: { readonly column: 'bowler_id' };
+                readonly completedAt: { readonly column: 'completed_at' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly inningsId: { readonly column: 'innings_id' };
+                readonly overNumber: { readonly column: 'over_number' };
+                readonly startedAt: { readonly column: 'started_at' };
+                readonly status: { readonly column: 'status' };
+              };
+            };
+          };
+          readonly Player: {
+            readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly battingOrder: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly bowlingOrder: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly teamId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly type: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
@@ -547,26 +2252,272 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
-              readonly author: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+              readonly ballsAsNonStriker: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['nonStrikerId'];
+                };
+              };
+              readonly ballsFaced: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['batterId'];
+                };
+              };
+              readonly dismissals: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['dismissedPlayerId'];
+                };
+              };
+              readonly oversBowled: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Over' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['bowlerId'];
+                };
+              };
+              readonly skills: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'PlayerSkill';
+                };
+                readonly cardinality: '1:1';
+                readonly nullable: true;
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['playerId'];
+                };
+              };
+              readonly team: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Team' };
                 readonly cardinality: 'N:1';
                 readonly nullable: false;
                 readonly on: {
-                  readonly localFields: readonly ['authorId'];
+                  readonly localFields: readonly ['teamId'];
                   readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'Post';
+              readonly table: 'players';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly authorId: { readonly column: 'authorId' };
-                readonly content: { readonly column: 'content' };
-                readonly createdAt: { readonly column: 'createdAt' };
+                readonly active: { readonly column: 'active' };
+                readonly battingOrder: { readonly column: 'batting_order' };
+                readonly bowlingOrder: { readonly column: 'bowling_order' };
+                readonly createdAt: { readonly column: 'created_at' };
                 readonly id: { readonly column: 'id' };
-                readonly title: { readonly column: 'title' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
+                readonly name: { readonly column: 'name' };
+                readonly teamId: { readonly column: 'team_id' };
+                readonly type: { readonly column: 'type' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly PlayerSkill: {
+            readonly fields: {
+              readonly aggression: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly batting: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly bowling: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly bowlingStyle: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly control: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly playerId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly player: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['playerId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'player_skills';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly aggression: { readonly column: 'aggression' };
+                readonly batting: { readonly column: 'batting' };
+                readonly bowling: { readonly column: 'bowling' };
+                readonly bowlingStyle: { readonly column: 'bowling_style' };
+                readonly control: { readonly column: 'control' };
+                readonly playerId: { readonly column: 'player_id' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+              };
+            };
+          };
+          readonly Team: {
+            readonly fields: {
+              readonly active: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
+              };
+              readonly code: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly name: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly updatedAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+            };
+            readonly relations: {
+              readonly inningsBatting: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Innings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['battingTeamId'];
+                };
+              };
+              readonly inningsBowling: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Innings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['bowlingTeamId'];
+                };
+              };
+              readonly matchesAsTeamA: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['teamAId'];
+                };
+              };
+              readonly matchesAsTeamB: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['teamBId'];
+                };
+              };
+              readonly matchesWon: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['resultTeamId'];
+                };
+              };
+              readonly players: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Player';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['teamId'];
+                };
+              };
+              readonly tossesWon: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['tossWonId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'teams';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly active: { readonly column: 'active' };
+                readonly code: { readonly column: 'code' };
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly name: { readonly column: 'name' };
+                readonly updatedAt: { readonly column: 'updated_at' };
               };
             };
           };
@@ -586,10 +2537,18 @@ type ContractBase = Omit<
               };
               readonly id: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly isDeleted: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/bool@1' };
               };
               readonly name: {
-                readonly nullable: true;
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly passwordHash: {
+                readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly updatedAt: {
@@ -600,34 +2559,191 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly username: {
-                readonly nullable: true;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              readonly userTypeId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
             };
             readonly relations: {
-              readonly posts: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Post' };
+              readonly authSessions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'AuthSession';
+                };
                 readonly cardinality: '1:N';
                 readonly on: {
                   readonly localFields: readonly ['id'];
-                  readonly targetFields: readonly ['authorId'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly userType: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'UserType';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userTypeId'];
+                  readonly targetFields: readonly ['id'];
                 };
               };
             };
             readonly storage: {
-              readonly table: 'User';
+              readonly table: 'users';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly createdAt: { readonly column: 'createdAt' };
+                readonly createdAt: { readonly column: 'created_at' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
+                readonly isDeleted: { readonly column: 'is_deleted' };
                 readonly name: { readonly column: 'name' };
-                readonly updatedAt: { readonly column: 'updatedAt' };
-                readonly username: { readonly column: 'username' };
+                readonly passwordHash: { readonly column: 'password_hash' };
+                readonly updatedAt: { readonly column: 'updated_at' };
+                readonly userTypeId: { readonly column: 'user_type_id' };
               };
             };
           };
+          readonly UserType: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly users: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userTypeId'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'user_types';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly type: { readonly column: 'type' };
+              };
+            };
+          };
+        };
+        readonly enum: {
+          readonly BowlingStyle: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'PACE'; readonly value: 'PACE' },
+              { readonly name: 'SPIN'; readonly value: 'SPIN' },
+            ];
+          };
+          readonly ExtraType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'WIDE'; readonly value: 'WIDE' },
+              { readonly name: 'NO_BALL'; readonly value: 'NO_BALL' },
+              { readonly name: 'BYE'; readonly value: 'BYE' },
+              { readonly name: 'LEG_BYE'; readonly value: 'LEG_BYE' },
+            ];
+          };
+          readonly MatchFormat: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'T20'; readonly value: 'T20' },
+              { readonly name: 'ODI'; readonly value: 'ODI' },
+            ];
+          };
+          readonly MatchStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'UPCOMING'; readonly value: 'UPCOMING' },
+              { readonly name: 'LIVE'; readonly value: 'LIVE' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            ];
+          };
+          readonly OverStatus: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'UPCOMING'; readonly value: 'UPCOMING' },
+              { readonly name: 'LIVE'; readonly value: 'LIVE' },
+              { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+            ];
+          };
+          readonly PlayerType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'BATTER'; readonly value: 'BATTER' },
+              { readonly name: 'BOWLER'; readonly value: 'BOWLER' },
+              { readonly name: 'ALL_ROUNDER'; readonly value: 'ALL_ROUNDER' },
+              { readonly name: 'WICKET_KEEPER'; readonly value: 'WICKET_KEEPER' },
+            ];
+          };
+          readonly WicketType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'BOWLED'; readonly value: 'BOWLED' },
+              { readonly name: 'CAUGHT'; readonly value: 'CAUGHT' },
+              { readonly name: 'LBW'; readonly value: 'LBW' },
+              { readonly name: 'RUN_OUT'; readonly value: 'RUN_OUT' },
+              { readonly name: 'STUMPED'; readonly value: 'STUMPED' },
+              { readonly name: 'HIT_WICKET'; readonly value: 'HIT_WICKET' },
+            ];
+          };
+        };
+        readonly enumMemberTypes?: {
+          readonly BowlingStyle: readonly [
+            { readonly name: 'PACE'; readonly value: 'PACE' },
+            { readonly name: 'SPIN'; readonly value: 'SPIN' },
+          ];
+          readonly ExtraType: readonly [
+            { readonly name: 'WIDE'; readonly value: 'WIDE' },
+            { readonly name: 'NO_BALL'; readonly value: 'NO_BALL' },
+            { readonly name: 'BYE'; readonly value: 'BYE' },
+            { readonly name: 'LEG_BYE'; readonly value: 'LEG_BYE' },
+          ];
+          readonly MatchFormat: readonly [
+            { readonly name: 'T20'; readonly value: 'T20' },
+            { readonly name: 'ODI'; readonly value: 'ODI' },
+          ];
+          readonly MatchStatus: readonly [
+            { readonly name: 'UPCOMING'; readonly value: 'UPCOMING' },
+            { readonly name: 'LIVE'; readonly value: 'LIVE' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+          ];
+          readonly OverStatus: readonly [
+            { readonly name: 'UPCOMING'; readonly value: 'UPCOMING' },
+            { readonly name: 'LIVE'; readonly value: 'LIVE' },
+            { readonly name: 'COMPLETED'; readonly value: 'COMPLETED' },
+          ];
+          readonly PlayerType: readonly [
+            { readonly name: 'BATTER'; readonly value: 'BATTER' },
+            { readonly name: 'BOWLER'; readonly value: 'BOWLER' },
+            { readonly name: 'ALL_ROUNDER'; readonly value: 'ALL_ROUNDER' },
+            { readonly name: 'WICKET_KEEPER'; readonly value: 'WICKET_KEEPER' },
+          ];
+          readonly WicketType: readonly [
+            { readonly name: 'BOWLED'; readonly value: 'BOWLED' },
+            { readonly name: 'CAUGHT'; readonly value: 'CAUGHT' },
+            { readonly name: 'LBW'; readonly value: 'LBW' },
+            { readonly name: 'RUN_OUT'; readonly value: 'RUN_OUT' },
+            { readonly name: 'STUMPED'; readonly value: 'STUMPED' },
+            { readonly name: 'HIT_WICKET'; readonly value: 'HIT_WICKET' },
+          ];
         };
       };
     };
@@ -663,14 +2779,18 @@ type ContractBase = Omit<
     readonly mutations: {
       readonly defaults: readonly [
         {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'createdAt';
+            readonly entry: 'auth_sessions';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'innings';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
@@ -686,20 +2806,16 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'Post';
-            readonly field: 'updatedAt';
+            readonly entry: 'innings';
+            readonly field: 'updated_at';
             readonly namespace: 'public';
           };
         },
         {
-          readonly onCreate: {
-            readonly id: 'timestampNow';
-            readonly kind: 'generator';
-            readonly params: { readonly precision: 3 };
-          };
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'createdAt';
+            readonly entry: 'matches';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },
@@ -715,8 +2831,108 @@ type ContractBase = Omit<
             readonly params: { readonly precision: 3 };
           };
           readonly ref: {
-            readonly entry: 'User';
-            readonly field: 'updatedAt';
+            readonly entry: 'matches';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'overs';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'player_skills';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'players';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'players';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'teams';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'teams';
+            readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'users';
+            readonly field: 'id';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly onUpdate: {
+            readonly id: 'timestampNow';
+            readonly kind: 'generator';
+            readonly params: { readonly precision: 3 };
+          };
+          readonly ref: {
+            readonly entry: 'users';
+            readonly field: 'updated_at';
             readonly namespace: 'public';
           };
         },
