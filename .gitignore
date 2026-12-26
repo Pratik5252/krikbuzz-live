@@ -9,3 +9,6 @@ coverage/
 CLAUDE.md
 docs/
 .claude/
+# Playwright MCP screenshots and snapshots
+.playwright-mcp/
+.interface-design/

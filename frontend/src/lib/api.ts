@@ -1,0 +1,45 @@
+/**
+ * Thin fetch wrapper. Every failure becomes an `ApiError` with the HTTP status,
+ * so screens can pick their copy by status instead of parsing messages.
+ */
+
+/** A failed request. `status` 0 means the server was never reached. */
+export class ApiError extends Error {
+  readonly status: number
+  /** Field messages from the backend's ValidationPipe (400), e.g. "email must be an email". */
+  readonly details: string[]
+
+  constructor(status: number, message: string, details: string[] = []) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+    this.details = details
+  }
+}
+
+/** Calls the backend and returns the parsed JSON body, or `undefined` for 204. */
+export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(path, {
+      ...init,
+      credentials: 'same-origin', // the refresh cookie rides only on /api/auth (D28)
+      headers: { 'Content-Type': 'application/json', ...init.headers },
+    })
+  } catch {
+    throw new ApiError(0, 'Network error')
+  }
+
+  if (response.status === 204) return undefined as T
+
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) {
+    const message = (body as { message?: unknown } | null)?.message
+    throw new ApiError(
+      response.status,
+      typeof message === 'string' ? message : `Request failed with ${response.status}`,
+      Array.isArray(message) ? message.filter((m): m is string => typeof m === 'string') : [],
+    )
+  }
+  return body as T
+}

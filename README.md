@@ -14,7 +14,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 
 ## Stack
 
-React (Vite) on Vercel, NestJS (TypeScript) on an always-on host, PostgreSQL on Supabase with Prisma, plain WebSockets, managed as a pnpm workspace.
+React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScript) on an always-on host, PostgreSQL on Supabase with Prisma, plain WebSockets, managed as a pnpm workspace.
 
 ## Documentation
 
