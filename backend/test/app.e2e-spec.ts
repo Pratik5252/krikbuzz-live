@@ -38,7 +38,7 @@ describe('Auth (e2e)', () => {
       .send({ email, password: 'correct-horse', name: 'Fan' })
       .expect(201);
     expect(res.body.token).toEqual(expect.any(String));
-    expect(res.body.user).toMatchObject({ email, name: 'Fan', role: 'FAN' });
+    expect(res.body.user).toMatchObject({ email, name: 'Fan', role: 'fan' });
     expect(res.body.user.passwordHash).toBeUndefined();
     expect(res.headers['set-cookie']?.[0]).toMatch(/refresh_token=.*HttpOnly/);
 
@@ -60,7 +60,7 @@ describe('Auth (e2e)', () => {
       .get('/api/auth/me')
       .set('Authorization', `Bearer ${res.body.token}`)
       .expect(200)
-      .expect((r) => expect(r.body.role).toBe('FAN'));
+      .expect((r) => expect(r.body.role).toBe('fan'));
 
     await request(app.getHttpServer()).post('/api/auth/login').send({ email, password: 'wrong-pass' }).expect(401);
   });

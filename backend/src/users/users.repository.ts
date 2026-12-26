@@ -2,7 +2,8 @@ import { ConflictException, Inject, Injectable, type OnModuleInit } from '@nestj
 import { DB, type Db } from '../prisma/prisma.module.js';
 import type { AuthUser, Role } from './user.types.js';
 
-const ROLES: readonly Role[] = ['FAN', 'ADMIN'];
+/** `user_types.type` for each API role. The API speaks lowercase (spec); the table keeps its seeded values. */
+const DB_TYPE: Record<Role, string> = { fan: 'FAN', admin: 'ADMIN' };
 
 /** PostgreSQL's unique_violation code. */
 const UNIQUE_VIOLATION = '23505';
@@ -29,17 +30,17 @@ export class UsersRepository implements OnModuleInit {
 
   /** Makes sure the FAN and ADMIN rows exist, then caches their ids. */
   async onModuleInit(): Promise<void> {
-    for (const role of ROLES) {
-      let row = await this.db.orm.public.UserType.where({ type: role }).first();
+    for (const [role, type] of Object.entries(DB_TYPE) as [Role, string][]) {
+      let row = await this.db.orm.public.UserType.where({ type }).first();
       if (!row) {
         try {
-          row = await this.db.orm.public.UserType.create({ type: role });
+          row = await this.db.orm.public.UserType.create({ type });
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;
-          row = await this.db.orm.public.UserType.where({ type: role }).first(); // another instance created it
+          row = await this.db.orm.public.UserType.where({ type }).first(); // another instance created it
         }
       }
-      if (!row) throw new Error(`user_types row ${role} is missing`);
+      if (!row) throw new Error(`user_types row ${type} is missing`);
       this.roleIds.set(role, row.id);
       this.rolesById.set(row.id, role);
     }
@@ -52,7 +53,7 @@ export class UsersRepository implements OnModuleInit {
         name,
         email,
         passwordHash,
-        userTypeId: this.roleId('FAN'),
+        userTypeId: this.roleId('fan'),
       });
       return this.toUser(row);
     } catch (error) {

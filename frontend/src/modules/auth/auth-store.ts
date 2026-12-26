@@ -7,7 +7,7 @@ import { apiRequest } from '@/lib/api'
  * refresh cookie through `restoreSession()`.
  */
 
-export type Role = 'FAN' | 'ADMIN'
+export type Role = 'fan' | 'admin'
 
 export interface User {
   id: string
