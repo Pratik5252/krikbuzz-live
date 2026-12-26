@@ -1,20 +1,29 @@
 import { BallChip, OverStrip } from './over-strip'
-import { ballSpoken, type Ball } from './sample-match'
+import { ballSpoken, type Ball } from './live-match'
 
 type FeedItem =
   | { type: 'ball'; ball: Ball }
-  | { type: 'over-end'; over: number; balls: Ball[]; total?: { runs: number; wickets: number } }
+  | { type: 'over-end'; innings: 1 | 2; over: number; balls: Ball[]; total: { runs: number; wickets: number } }
 
-/** Newest first, with an end-of-over row above each completed over's balls. */
-function toFeed(balls: Ball[], totals: Record<number, { runs: number; wickets: number }>): FeedItem[] {
-  const byOver = new Map<number, Ball[]>()
-  for (const ball of balls) byOver.set(ball.over, [...(byOver.get(ball.over) ?? []), ball])
+/**
+ * Newest first, with an end-of-over row above each completed over's balls.
+ * Balls arrive in order, so each over is a run of neighbours in the list.
+ */
+function toFeed(balls: Ball[]): FeedItem[] {
+  const overs: Ball[][] = []
+  for (const ball of balls) {
+    const group = overs.at(-1)
+    if (group && group[0]!.innings === ball.innings && group[0]!.over === ball.over) group.push(ball)
+    else overs.push([ball])
+  }
 
   const items: FeedItem[] = []
-  for (const over of [...byOver.keys()].sort((a, b) => b - a)) {
-    const overBalls = byOver.get(over) ?? []
+  for (const overBalls of overs.reverse()) {
+    const first = overBalls[0]!
     const legal = overBalls.filter((b) => b.kind !== 'wide' && b.kind !== 'noball').length
-    if (legal === 6) items.push({ type: 'over-end', over, balls: overBalls, total: totals[over] })
+    if (legal === 6) {
+      items.push({ type: 'over-end', innings: first.innings, over: first.over, balls: overBalls, total: overBalls.at(-1)!.score })
+    }
     for (const ball of [...overBalls].reverse()) items.push({ type: 'ball', ball })
   }
   return items
@@ -22,12 +31,12 @@ function toFeed(balls: Ball[], totals: Record<number, { runs: number; wickets: n
 
 interface BallFeedProps {
   balls: Ball[]
-  overTotals: Record<number, { runs: number; wickets: number }>
-  battingShort: string
+  /** Team code batting in each innings, for end-of-over totals. */
+  battingShort: Record<1 | 2, string>
 }
 
-/** Ball-by-ball feed with AI commentary, newest first. */
-export function BallFeed({ balls, overTotals, battingShort }: BallFeedProps) {
+/** Ball-by-ball feed, newest first. */
+export function BallFeed({ balls, battingShort }: BallFeedProps) {
   const latest = balls.at(-1)
 
   if (balls.length === 0) {
@@ -45,11 +54,11 @@ export function BallFeed({ balls, overTotals, battingShort }: BallFeedProps) {
         {latest && `${latest.over}.${latest.ball}, ${latest.bowler} to ${latest.batter}, ${ballSpoken(latest)}`}
       </p>
       <ol aria-label="Ball by ball" className="flex flex-col">
-        {toFeed(balls, overTotals).map((item, i) =>
+        {toFeed(balls).map((item, i) =>
           item.type === 'ball' ? (
             <BallRow key={item.ball.seq} ball={item.ball} fresh={i === 0} />
           ) : (
-            <OverEndRow key={`over-${item.over}`} item={item} battingShort={battingShort} />
+            <OverEndRow key={`over-${item.innings}-${item.over}`} item={item} battingShort={battingShort[item.innings]} />
           ),
         )}
       </ol>
@@ -67,14 +76,15 @@ function BallRow({ ball, fresh }: { ball: Ball; fresh: boolean }) {
       </span>
       <BallChip ball={ball} />
       <div className="flex min-w-0 flex-col gap-0.5">
-        {ball.dismissal && <p className="font-semibold text-sightscreen">{ball.dismissal}</p>}
-        <p className="text-sightscreen">{ball.commentary}</p>
-        <p className="flex items-center gap-1.5 text-xs text-ink-3">
-          <span>
-            {ball.bowler} to {ball.batter}
-          </span>
-          <AiTag />
-        </p>
+        <p className={ball.kind === 'wicket' ? 'font-semibold text-sightscreen' : 'text-sightscreen'}>{ball.commentary}</p>
+        {ball.ai && (
+          <p className="flex items-center gap-1.5 text-xs text-ink-3">
+            <span>
+              {ball.bowler} to {ball.batter}
+            </span>
+            <AiTag />
+          </p>
+        )}
       </div>
     </li>
   )
@@ -100,7 +110,7 @@ function OverEndRow({ item, battingShort }: { item: Extract<FeedItem, { type: 'o
         <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">End of over {item.over + 1}</span>
         <span className="text-xs text-ink-2 tabular-nums">
           <span className="font-semibold text-sightscreen">{runs} runs</span>
-          {item.total && ` · ${battingShort} ${item.total.runs}/${item.total.wickets}`}
+          {` · ${battingShort} ${item.total.runs}/${item.total.wickets}`}
         </span>
       </div>
       <OverStrip balls={item.balls} size="sm" label={`Over ${item.over + 1}: ${runs} runs`} />

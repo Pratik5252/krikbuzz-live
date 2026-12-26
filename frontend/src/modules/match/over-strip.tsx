@@ -1,4 +1,5 @@
-import { ballSpoken, type Ball, type BallKind, type CallResult } from './sample-match'
+import { ballSpoken, type Ball, type BallKind } from './live-match'
+import type { CallResult } from './sample-match'
 
 /*
  * The signature element (system.md): balls are round chips carrying their
@@ -17,24 +18,6 @@ const KIND_STYLE: Record<BallKind, string> = {
   legbye: 'border border-ball-extra text-ball-extra',
 }
 
-/** Short text on the chip: 0, 1, 4, W, 6, wd, nb, 1b, 1lb. */
-function ballLabel(ball: Pick<Ball, 'kind' | 'runs'>): string {
-  switch (ball.kind) {
-    case 'wicket':
-      return 'W'
-    case 'wide':
-      return ball.runs > 1 ? `${ball.runs}wd` : 'wd'
-    case 'noball':
-      return ball.runs > 1 ? `${ball.runs}nb` : 'nb'
-    case 'bye':
-      return `${ball.runs}b`
-    case 'legbye':
-      return `${ball.runs}lb`
-    default:
-      return String(ball.runs)
-  }
-}
-
 const SIZE = {
   sm: 'size-5.5 text-caption',
   md: 'size-6.5 text-caption',
@@ -42,7 +25,7 @@ const SIZE = {
 } as const
 
 interface BallChipProps {
-  ball: Pick<Ball, 'kind' | 'runs'>
+  ball: Pick<Ball, 'kind' | 'runs' | 'label'>
   size?: keyof typeof SIZE
   /** Slide in as it arrives (a new ball). */
   fresh?: boolean
@@ -56,7 +39,7 @@ export function BallChip({ ball, size = 'md', fresh = false }: BallChipProps) {
       aria-label={ballSpoken(ball)}
       className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold tabular-nums ${SIZE[size]} ${KIND_STYLE[ball.kind]} ${fresh ? 'animate-chip-in' : ''}`}
     >
-      {ballLabel(ball)}
+      {ball.label}
     </span>
   )
 }
@@ -67,7 +50,7 @@ function isLegal(kind: BallKind): boolean {
 }
 
 interface OverStripProps {
-  balls: Pick<Ball, 'kind' | 'runs' | 'seq'>[]
+  balls: Pick<Ball, 'kind' | 'runs' | 'label' | 'seq'>[]
   size?: keyof typeof SIZE
   /** Draw empty slots for balls still to come (the live over). */
   showRemaining?: boolean

@@ -1,14 +1,10 @@
+import type { Ball, ScoreView } from './live-match'
 import { OverStrip } from './over-strip'
-import type { Ball, MatchSnapshot } from './sample-match'
+import type { FeedStatus } from './use-live-feed'
 
-/** "16.2" from legal balls bowled. */
-function oversText(legalBalls: number): string {
-  return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`
-}
-
-/** Runs per six legal balls, two decimals. */
-function rate(runs: number, balls: number): string {
-  return balls > 0 ? ((runs * 6) / balls).toFixed(2) : '0.00'
+/** Two decimals, as broadcasts show rates. */
+function rate(value: number | null): string {
+  return value === null ? '–' : value.toFixed(2)
 }
 
 /** The pulsing dot that says the match is live: the only ambient motion on the page. */
@@ -22,20 +18,46 @@ export function LiveIndicator() {
 }
 
 interface ScorebugProps {
-  match: MatchSnapshot
+  score: ScoreView
   thisOver: Ball[]
+  feed: FeedStatus
+}
+
+/** The state of play in words: live, paused, innings break or the result. */
+function MatchState({ score, feed }: { score: ScoreView; feed: FeedStatus }) {
+  if (score.result) return <span className="font-semibold text-sightscreen">Result</span>
+  if (score.status === 'UPCOMING') return <span>Starts soon</span>
+  if (!score.bowling) return <span>Paused</span>
+  return (
+    <>
+      <LiveIndicator />
+      {feed === 'reconnecting' && (
+        <span role="status" className="text-ink-2">
+          Reconnecting…
+        </span>
+      )}
+    </>
+  )
 }
 
 /**
  * Sticky broadcast scorebug: score first, then rates, batters, bowler and the
  * over being bowled. Always visible while the feed scrolls under it.
  */
-export function Scorebug({ match, thisOver }: ScorebugProps) {
-  const overs = oversText(match.legalBalls)
-  const need = match.target - match.runs
-  const ballsLeft = match.totalBalls - match.legalBalls
+export function Scorebug({ score, thisOver, feed }: ScorebugProps) {
   const overRuns = thisOver.reduce((sum, b) => sum + b.runs, 0)
-  const [striker, other] = [...match.batters].sort((a, b) => Number(b.onStrike) - Number(a.onStrike))
+  const chasing = score.innings === 2 && score.target !== null
+  const rates = [
+    { label: 'CRR', value: rate(score.runRate) },
+    ...(chasing
+      ? [
+          { label: 'RRR', value: rate(score.required?.runRate ?? null) },
+          { label: 'Target', value: String(score.target) },
+        ]
+      : score.projected !== null
+        ? [{ label: 'Proj', value: String(score.projected) }]
+        : []),
+  ]
 
   return (
     <section aria-label="Scoreboard" className="sticky top-0 z-20 border-b border-border bg-stand-raised">
@@ -43,46 +65,46 @@ export function Scorebug({ match, thisOver }: ScorebugProps) {
         {/* Score: the focal point */}
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 text-xs text-ink-3">
-            <LiveIndicator />
+            <MatchState score={score} feed={feed} />
             <span aria-hidden="true">·</span>
             <span>
-              {match.title} · {match.format} · Innings {match.innings}
+              {score.title} · {score.format} · Innings {score.innings}
             </span>
           </div>
           <div className="flex items-end justify-between gap-4">
             <p className="flex items-baseline gap-2">
-              <span className="text-xs font-medium text-ink-2">{match.batting.short}</span>
+              <span className="text-xs font-medium text-ink-2">{score.batting.code}</span>
               <span className="sr-only">
-                {match.batting.name} {match.runs} for {match.wickets} after {overs} overs
+                {score.batting.name} {score.runs} for {score.wickets} after {score.overs} overs
               </span>
               <span aria-hidden="true" className="font-display text-score font-bold tracking-tight tabular-nums lg:text-score-lg">
-                {match.runs}/{match.wickets}
+                {score.runs}/{score.wickets}
               </span>
               <span aria-hidden="true" className="font-display text-h2 font-semibold text-ink-2 tabular-nums">
-                {overs}
+                {score.overs}
               </span>
             </p>
             <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 pb-1.5 text-right text-xs tabular-nums lg:hidden">
-              <RateRow label="CRR" value={rate(match.runs, match.legalBalls)} />
-              <RateRow label="RRR" value={rate(need, ballsLeft)} />
-              <RateRow label="Target" value={String(match.target)} />
+              {rates.map((r) => (
+                <RateRow key={r.label} label={r.label} value={r.value} />
+              ))}
             </dl>
           </div>
-          <p className="text-xs text-ink-2">
-            <span className="font-semibold text-sightscreen tabular-nums">Need {need}</span> off{' '}
-            <span className="tabular-nums">{ballsLeft}</span> balls
-          </p>
+          <SituationLine score={score} />
         </div>
 
         {/* Batters and bowler */}
         <div className="grid grid-cols-2 gap-x-4 border-t border-border pt-2.5 text-xs lg:max-w-lg lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
           <dl className="flex flex-col gap-1">
             <dt className="sr-only">Batters</dt>
-            {[striker, other].map((b) => (
-              <dd key={b.name} className="flex items-baseline justify-between gap-2 tabular-nums">
-                <span className={b.onStrike ? 'font-semibold text-sightscreen' : 'text-ink-2'}>
+            {[
+              { b: score.striker, onStrike: !score.inningsBreak && !score.result },
+              { b: score.nonStriker, onStrike: false },
+            ].map(({ b, onStrike }) => (
+              <dd key={b.playerId} className="flex items-baseline justify-between gap-2 tabular-nums">
+                <span className={onStrike ? 'font-semibold text-sightscreen' : 'text-ink-2'}>
                   {b.name}
-                  {b.onStrike && (
+                  {onStrike && (
                     <>
                       <span aria-hidden="true">*</span>
                       <span className="sr-only"> on strike</span>
@@ -98,28 +120,38 @@ export function Scorebug({ match, thisOver }: ScorebugProps) {
           </dl>
           <dl className="flex flex-col gap-1 border-l border-border pl-4">
             <dt className="sr-only">Bowler</dt>
-            <dd className="flex items-baseline justify-between gap-2 tabular-nums">
-              <span className="text-ink-2">{match.bowler.name}</span>
-              <span className="font-semibold text-sightscreen">
-                {match.bowler.wickets}-{match.bowler.runs}
-              </span>
-            </dd>
-            <dd className="flex items-baseline justify-between gap-2 text-ink-3 tabular-nums">
-              <span>{match.bowler.overs} ov</span>
-              <span>P'ship {match.partnership.runs} ({match.partnership.balls})</span>
-            </dd>
+            {score.bowler ? (
+              <>
+                <dd className="flex items-baseline justify-between gap-2 tabular-nums">
+                  <span className="text-ink-2">{score.bowler.name}</span>
+                  <span className="font-semibold text-sightscreen">
+                    {score.bowler.wickets}-{score.bowler.runs}
+                  </span>
+                </dd>
+                <dd className="flex items-baseline justify-between gap-2 text-ink-3 tabular-nums">
+                  <span>{score.bowler.overs} ov</span>
+                  <span>
+                    P'ship {score.partnership.runs} ({score.partnership.balls})
+                  </span>
+                </dd>
+              </>
+            ) : (
+              <dd className="text-ink-3">First ball to come</dd>
+            )}
           </dl>
         </div>
 
         {/* This over: the signature, filling in live */}
         <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-end lg:gap-2">
-          <dl className="hidden grid-cols-[auto_auto_auto_auto_auto_auto] gap-x-3 text-xs tabular-nums lg:grid">
-            <RateRow label="CRR" value={rate(match.runs, match.legalBalls)} />
-            <RateRow label="RRR" value={rate(need, ballsLeft)} />
-            <RateRow label="Target" value={String(match.target)} />
+          <dl className="hidden grid-cols-[repeat(6,auto)] gap-x-3 text-xs tabular-nums lg:grid">
+            {rates.map((r) => (
+              <RateRow key={r.label} label={r.label} value={r.value} />
+            ))}
           </dl>
           <div className="flex items-center gap-3">
-            <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">This over</span>
+            <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">
+              {score.freeHit ? 'Free hit next' : 'This over'}
+            </span>
             <OverStrip balls={thisOver} showRemaining animateLast label={`This over: ${overRuns} runs so far`} />
             <span className="text-xs font-semibold text-sightscreen tabular-nums">{overRuns}</span>
           </div>
@@ -127,6 +159,32 @@ export function Scorebug({ match, thisOver }: ScorebugProps) {
       </div>
     </section>
   )
+}
+
+/** One line under the score: the result, the break, or what the chase needs. */
+function SituationLine({ score }: { score: ScoreView }) {
+  if (score.result) {
+    return <p className="text-xs font-semibold text-sightscreen">{score.result.text}</p>
+  }
+  if (score.inningsBreak) {
+    // At the break the score shown is either the finished first innings or the chase at 0/0.
+    const target = score.innings === 1 ? score.runs + 1 : score.target
+    const chasers = score.innings === 1 ? score.fielding : score.batting
+    return (
+      <p className="text-xs text-ink-2">
+        Innings break. <span className="font-semibold text-sightscreen">{chasers.code} need {target}</span> to win
+      </p>
+    )
+  }
+  if (score.innings === 2 && score.required) {
+    return (
+      <p className="text-xs text-ink-2">
+        <span className="font-semibold text-sightscreen tabular-nums">Need {score.required.runs}</span> off{' '}
+        <span className="tabular-nums">{score.required.balls}</span> balls
+      </p>
+    )
+  }
+  return null
 }
 
 function RateRow({ label, value }: { label: string; value: string }) {

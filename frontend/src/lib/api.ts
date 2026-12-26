@@ -3,6 +3,13 @@
  * so screens can pick their copy by status instead of parsing messages.
  */
 
+/**
+ * The backend's origin for calls that do not need the refresh cookie, such as
+ * match reads. Empty in development, where Vite proxies `/api`. Auth calls
+ * always use relative paths: in production they go through the Vercel rewrite.
+ */
+export const API_URL: string = import.meta.env.VITE_API_URL ?? ''
+
 /** A failed request. `status` 0 means the server was never reached. */
 export class ApiError extends Error {
   readonly status: number

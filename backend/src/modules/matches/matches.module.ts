@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MatchesController } from './controllers/matches.controller.js';
 import { SimulationController } from './controllers/simulation.controller.js';
+import { TeamsController } from './controllers/teams.controller.js';
 import { LiveGateway } from './live.gateway.js';
 import { MatchesRepository } from './matches.repository.js';
 import { LiveHubService } from './services/live-hub.service.js';
@@ -15,7 +16,7 @@ import { TeamsService } from './services/teams.service.js';
  * react to each ball (predictions, AI commentary).
  */
 @Module({
-  controllers: [MatchesController, SimulationController],
+  controllers: [MatchesController, SimulationController, TeamsController],
   providers: [MatchesRepository, TeamsService, MatchEventsService, SimulatorService, MatchesService, LiveHubService, LiveGateway],
   exports: [MatchesService, MatchEventsService],
 })

@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { logOut, useAuth } from '@/modules/auth/auth-store'
 
-/** Top bar: brand on the left, the fan's account on the right. Quiet, so the scorebug leads. */
+/** Top bar: brand on the left, the account on the right (plus the simulator link for admins). Quiet, so the scorebug leads. */
 export function AppHeader() {
   const auth = useAuth()
   const location = useLocation()
@@ -22,7 +22,7 @@ export function AppHeader() {
   return (
     <header className="flex h-12 items-center justify-between gap-3 border-b border-border px-4 lg:px-6">
       <Link
-        to="/matches/demo"
+        to="/"
         className="flex items-baseline gap-1.5 rounded-sm text-[15px] font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       >
         Krikbuzz
@@ -39,6 +39,11 @@ export function AppHeader() {
         )}
         {auth.status === 'signed-in' && (
           <>
+            {auth.user.role === 'admin' && (
+              <Button asChild variant="secondary" size="sm" className="h-9 px-3">
+                {location.pathname.startsWith('/admin') ? <Link to="/matches/demo">Fan view</Link> : <Link to="/admin">Simulator</Link>}
+              </Button>
+            )}
             <span className="truncate text-xs text-ink-2">
               <span className="sr-only">Signed in as </span>
               {auth.user.name}

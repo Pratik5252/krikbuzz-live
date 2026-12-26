@@ -2,7 +2,7 @@
 
 A real-time cricket match centre with AI. Fans follow an always-live demo match with a live scoreboard and ball-by-ball feed, predict the runs in the next over, climb a leaderboard, chat with other fans, and ask questions about the match.
 
-> Status: auth, the simulator with its live feed, and realtime replay are built on the backend. Predictions, chat, AI and the match UI are next.
+> Status: auth, the simulator with its admin page, the live feed with reconnect replay, and the live scoreboard and ball-by-ball screen are built. Predictions, chat and AI are next; their panels show sample data for now.
 
 ## Features
 
@@ -31,6 +31,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | POST | `/api/auth/refresh` | New access token from the refresh cookie; rotates the cookie |
 | POST | `/api/auth/logout` | Revokes the refresh token, clears the cookie (204) |
 | GET | `/api/auth/me` | The signed-in user and role |
+| GET | `/api/teams` | The teams a match can be created between |
 | GET | `/api/matches` | Live and upcoming matches, then the 20 latest finished ones |
 | GET | `/api/matches/:id` | The match and its scoreboard; `:id` is a match id or a slug such as `demo` |
 | GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq`, in order: `{ "balls": [...] }` |
@@ -53,6 +54,15 @@ docker compose up -d             # start local PostgreSQL 17 on port 5442
 copy .env.example .env           # local DATABASE_URL
 pnpm start:dev                   # NestJS in watch mode
 ```
+
+In a second terminal, start the web app. Vite proxies `/api` and `/ws` to the backend on port 3000, so no frontend configuration is needed locally.
+
+```powershell
+cd frontend
+pnpm dev                         # http://localhost:5173
+```
+
+For production, set `VITE_API_URL` (the backend's origin) and `VITE_WS_URL` (`wss://<backend>/ws`) on Vercel; see `frontend/.env.example`. Auth calls go through the Vercel rewrite in `frontend/vercel.json`, and everything else goes to the backend directly.
 
 ### Seed data
 
@@ -78,6 +88,8 @@ WHERE email = 'admin01@gamil.com';
 The role is read from the database on every request, so the next call with that user's token is already an admin.
 
 ### The simulator
+
+Admins land on `/admin` after signing in. It lists every match with its state and score and lets them start, pause, re-pace and restart it, or create a new one. Admins can still open the fan screen; the header switches between the two.
 
 On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-2.8 seconds, so fans see one at least every 3 seconds even when a save is slow, and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later).
 

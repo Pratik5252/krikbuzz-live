@@ -1,7 +1,7 @@
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { AuthForm, type AuthMode } from './auth-form'
 import { useAuth } from './auth-store'
-import { safeNext } from './safe-next'
+import { landingFor, safeNext } from './safe-next'
 
 /** `/login` and `/signup`, for direct links. Both return to `?next=`. */
 export function AuthPage({ mode }: { mode: AuthMode }) {
@@ -12,7 +12,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const defaultEmail = (location.state as { email?: string } | null)?.email
   const next = safeNext(params.get('next'))
 
-  if (auth.status === 'signed-in') return <Navigate to={next} replace />
+  if (auth.status === 'signed-in') return <Navigate to={landingFor(auth.user.role, params.get('next'))} replace />
 
   const query = params.get('next') ? `?next=${encodeURIComponent(next)}` : ''
 
@@ -48,7 +48,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             mode={mode}
             defaultEmail={defaultEmail}
             onModeChange={(nextMode, email) => navigate(`/${nextMode}${query}`, { replace: true, state: { email } })}
-            onSuccess={() => navigate(next, { replace: true })}
+            onSuccess={(user) => navigate(landingFor(user.role, params.get('next')), { replace: true })}
           />
         </section>
       </div>

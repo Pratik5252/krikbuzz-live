@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { apiRequest } from '@/lib/api'
+import { ApiError, apiRequest } from '@/lib/api'
 
 /**
  * Who is signed in, kept in memory only. The access token never touches
@@ -88,6 +88,45 @@ export function restoreSession(): Promise<void> {
     }
   })()
   return restoring
+}
+
+let refreshing: Promise<string> | null = null
+
+/**
+ * A new access token from the refresh cookie. Concurrent callers share one
+ * request: two refreshes with one cookie would look like token reuse and
+ * revoke the sign-in.
+ */
+function refreshAccessToken(): Promise<string> {
+  refreshing ??= apiRequest<TokenResponse>('/api/auth/refresh', { method: 'POST' })
+    .then(({ token }) => {
+      accessToken = token
+      return token
+    })
+    .catch((error: unknown) => {
+      accessToken = null
+      setState({ status: 'signed-out', user: null })
+      throw error
+    })
+    .finally(() => {
+      refreshing = null
+    })
+  return refreshing
+}
+
+/**
+ * Calls the API as the signed-in user. The access token lives 15 minutes, so
+ * a 401 gets one refresh and one retry before it counts as signed out.
+ */
+export async function authRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const send = (token: string | null) =>
+    apiRequest<T>(path, { ...init, headers: { ...init.headers, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
+  try {
+    return await send(accessToken)
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) throw error
+    return send(await refreshAccessToken())
+  }
 }
 
 export async function logIn(email: string, password: string): Promise<User> {

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { TeamInfo } from '../engine/types.js';
+import type { TeamRef } from '../types/match.types.js';
 import { MatchesRepository } from '../matches.repository.js';
 
 /**
@@ -9,8 +10,15 @@ import { MatchesRepository } from '../matches.repository.js';
 @Injectable()
 export class TeamsService {
   private readonly byId = new Map<string, TeamInfo>();
+  private all: TeamRef[] | null = null;
 
   constructor(private readonly repository: MatchesRepository) {}
+
+  /** Every team, read once: the seed is the only thing that changes them. */
+  async list(): Promise<TeamRef[]> {
+    this.all ??= await this.repository.listTeams();
+    return this.all;
+  }
 
   /** The two teams of a match, in the order given. */
   async pair(teamAId: string, teamBId: string): Promise<[TeamInfo, TeamInfo]> {

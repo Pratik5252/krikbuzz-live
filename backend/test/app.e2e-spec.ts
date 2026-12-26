@@ -105,6 +105,12 @@ describe('Matches (e2e)', () => {
     expect(Array.isArray(res.body.matches)).toBe(true);
   });
 
+  it('GET /api/teams is public and lists the seeded teams', async () => {
+    const res = await request(app.getHttpServer()).get('/api/teams').expect(200);
+    const codes = (res.body as { teams: { code: string }[] }).teams.map((t) => t.code);
+    expect(codes).toEqual(expect.arrayContaining(['IND', 'AUS']));
+  });
+
   it('an unknown match is 404', () =>
     request(app.getHttpServer()).get('/api/matches/01950000-0000-7000-8000-00000000ffff/balls').expect(404));
 

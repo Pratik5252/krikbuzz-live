@@ -16,9 +16,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      // Same as the Vercel rewrite: auth calls stay on the frontend's
-      // origin so the httpOnly refresh cookie is first-party.
-      '/api/auth': 'http://localhost:3000',
+      // Every API call stays on the frontend's origin in development. In
+      // production only /api/auth is rewritten (so the refresh cookie is
+      // first-party); other calls go to VITE_API_URL directly.
+      '/api': 'http://localhost:3000',
+      // The live feed. In production the browser connects to the backend
+      // directly (VITE_WS_URL), because Vercel rewrites cannot carry a WebSocket.
+      '/ws': { target: 'ws://localhost:3000', ws: true },
     },
   },
 })

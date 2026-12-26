@@ -3,7 +3,7 @@ import { DB, type Db } from '../../prisma/prisma.module.js';
 import { isUniqueViolation } from '../../prisma/pg-errors.js';
 import type { Format } from './engine/formats.js';
 import type { BowlingStyle, ExtraType, PlayerInfo, TeamInfo, WicketType } from './engine/types.js';
-import type { BallRow, MatchHistory, MatchRow, MatchStatus } from './types/match.types.js';
+import type { BallRow, MatchHistory, MatchRow, MatchStatus, TeamRef } from './types/match.types.js';
 
 /** The fields of a ball the simulator writes. */
 export interface NewBall {
@@ -56,6 +56,12 @@ export class MatchesRepository {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** Active teams with their players (in batting order) and skills, by id or by code. */
+  /** Every team, by name, without line-ups: for pickers. */
+  async listTeams(): Promise<TeamRef[]> {
+    const teams = await this.db.orm.public.Team.orderBy((t) => t.name.asc()).all();
+    return teams.map((t) => ({ id: t.id, code: t.code, name: t.name }));
+  }
+
   async findTeams(filter: { ids: string[] } | { codes: string[] }): Promise<TeamInfo[]> {
     const teams =
       'ids' in filter
