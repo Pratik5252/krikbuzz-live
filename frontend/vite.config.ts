@@ -8,5 +8,12 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
-  plugins: [react(),tailwindcss()],
+  plugins: [react(), tailwindcss()],
+  server: {
+    proxy: {
+      // Same as the Vercel rewrite (D28): auth calls stay on the frontend's
+      // origin so the httpOnly refresh cookie is first-party.
+      '/api/auth': 'http://localhost:3000',
+    },
+  },
 })
