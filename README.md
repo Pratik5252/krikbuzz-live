@@ -2,7 +2,7 @@
 
 A real-time cricket match centre with AI. Fans follow an always-live demo match with a live scoreboard and ball-by-ball feed, predict the runs in the next over, climb a leaderboard, chat with other fans, and ask questions about the match.
 
-> Status: in design. The architecture is being decided step by step; application code has not landed yet.
+> Status: auth, the simulator with its live feed, and realtime replay are built on the backend. Predictions, chat, AI and the match UI are next.
 
 ## Features
 
@@ -23,8 +23,6 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 
 ## API
 
-The contest tests use this contract.
-
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/health` | Returns `{ "status": "ok" }` |
@@ -33,14 +31,16 @@ The contest tests use this contract.
 | POST | `/api/auth/refresh` | New access token from the refresh cookie; rotates the cookie |
 | POST | `/api/auth/logout` | Revokes the refresh token, clears the cookie (204) |
 | GET | `/api/auth/me` | The signed-in user and role |
-| GET | `/api/matches` | List matches |
-| GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq` |
+| GET | `/api/matches` | Live and upcoming matches, then the 20 latest finished ones |
+| GET | `/api/matches/:id` | The match and its scoreboard; `:id` is a match id or a slug such as `demo` |
+| GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq`, in order: `{ "balls": [...] }` |
 | WS | `/ws?matchId=<id>&since=<seq>` | Live balls, with missed balls replayed first |
 | POST | `/api/matches/:id/predictions` | Predict the runs bucket for an over |
 | GET | `/api/matches/:id/leaderboard` | Prediction leaderboard |
 | POST | `/api/matches/:id/chat` | Send a chat message |
 | POST | `/api/matches/:id/ask` | Ask a question about the match |
-| POST | `/api/matches/:id/simulate` | Admin only |
+| POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
+| POST | `/api/matches/:id/simulate` | Admin only: `{action: start \| stop \| restart, format?, minDelayMs?, maxDelayMs?}`; an empty body starts the match |
 
 ## Getting started
 
@@ -76,5 +76,26 @@ WHERE email = 'admin01@gamil.com';
 ```
 
 The role is read from the database on every request, so the next call with that user's token is already an admin.
+
+### The simulator
+
+On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-3 seconds and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later).
+
+Every WebSocket message is a ball:
+
+```json
+{ "type": "ball", "seq": 4821, "matchId": "…", "innings": 1, "over": 12, "ball": 3, "overBall": "11.3",
+  "bowler": { "id": "…", "name": "Jasprit Bumrah" }, "batter": { "id": "…", "name": "Travis Head" },
+  "batterRuns": 4, "extras": 0, "extraType": null, "wicketType": null, "label": "4",
+  "text": "11.3 Jasprit Bumrah to Travis Head, FOUR", "score": { "runs": 98, "wickets": 2, "overs": "11.3" },
+  "scorebug": {
+    "striker": { "playerId": "…", "name": "Travis Head", "runs": 34, "balls": 21, "fours": 5, "sixes": 1, "strikeRate": 161.9 },
+    "nonStriker": { "playerId": "…", "name": "Steve Smith", "runs": 12, "balls": 15, "fours": 1, "sixes": 0, "strikeRate": 80 },
+    "bowler": { "playerId": "…", "name": "Jasprit Bumrah", "overs": "2.3", "runs": 18, "wickets": 1, "economy": 7.2 },
+    "partnership": { "runs": 41, "balls": 30 }, "runRate": 8.52, "projected": 170,
+    "target": null, "required": null, "freeHit": false } }
+```
+
+`scorebug` holds the figures after the ball, for that ball's innings, so a live scoreboard updates from the feed alone. `striker` is the batter on strike for the next ball.
 
 Hosted Supabase connection strings go in `backend/.env.supabase`, which git ignores. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).

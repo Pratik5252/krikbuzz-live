@@ -1,5 +1,5 @@
 -- Krikbuzz seed data: user roles, India and Australia T20I squads with simulator
--- skills, and the admin promotion (D29, D31).
+-- skills, and the admin promotion.
 --
 -- Safe to run more than once: every insert updates the existing row instead of
 -- duplicating it, so editing a skill here and re-running re-tunes the simulator.
@@ -35,7 +35,7 @@ ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, active = true, updated_at
 
 -- ---------- Players and skills ----------
 -- bowling_order: 1-5 for the five bowlers who share the 20 overs (4 each); null
--- for players who don't bowl in this line-up (D26).
+-- for players who don't bowl in this line-up.
 -- Columns: id, team, batting_order, name, type, bowling_order,
 --          batting, aggression, bowling, control, bowling_style
 
@@ -96,7 +96,7 @@ ON CONFLICT (player_id) DO UPDATE SET
   bowling_style = EXCLUDED.bowling_style,
   updated_at = now();
 
--- ---------- Admin (D29) ----------
+-- ---------- Admin ----------
 -- password_hash must be a scrypt hash made by the app, so the admin first signs
 -- up through POST /api/auth/signup. This only promotes that account.
 

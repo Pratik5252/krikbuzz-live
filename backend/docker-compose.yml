@@ -1,4 +1,4 @@
-# Local PostgreSQL for development and tests. Hosted database: Supabase (D19).
+# Local PostgreSQL for development and tests. Hosted database: Supabase.
 # Start: docker compose up -d   Stop: docker compose down   Wipe data: docker compose down -v
 services:
   db:
