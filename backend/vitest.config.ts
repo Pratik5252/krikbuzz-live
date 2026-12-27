@@ -8,5 +8,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.spec.ts'],
+    // Contract tests need a running server: `npm run test:contract`.
+    exclude: ['**/node_modules/**', 'test/contract/**'],
   },
 });

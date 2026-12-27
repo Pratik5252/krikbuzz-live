@@ -71,6 +71,25 @@ pnpm dev                         # http://localhost:5173
 
 For production, set `VITE_API_URL` (the backend's origin) and `VITE_WS_URL` (`wss://<backend>/ws`) on Vercel; see `frontend/.env.example`. Auth calls go through the Vercel rewrite in `frontend/vercel.json`, and everything else goes to the backend directly.
 
+### Tests
+
+From `backend/`:
+
+```powershell
+pnpm test                        # unit tests
+pnpm test:e2e                    # the app in-process against local Postgres
+pnpm test:contract               # the running API from outside, over HTTP and WebSockets
+```
+
+Contract tests import nothing from the app: they call a running server the way any client does, so they also check a deployment (proxy, TLS, `wss://`, environment). They cover every public route and socket: health, sign-up and login, matches and balls since a `seq`, reconnect replay in order before live balls, one ball reaching 50 sockets within 1 second, predictions (one per fan per open over), the leaderboard, chat (422 for abuse, 429 past 5 in 10 s), Ask the match and the admin-only simulate route. The server must be bowling the demo match. Each run signs up one new fan and posts a prediction and a few chat messages.
+
+```powershell
+$env:CONTRACT_URL = "https://<api-host>"                                   # default http://localhost:3000
+$env:CONTRACT_ADMIN_EMAIL = "..."; $env:CONTRACT_ADMIN_PASSWORD = "..."    # optional: the admin case
+$env:CONTRACT_AI = "on"                                                    # optional: Ask must answer, not 503
+pnpm test:contract
+```
+
 ### Seed data
 
 Roles, the India and Australia squads and the admin promotion are in [backend/seed/seed.sql](backend/seed/seed.sql) (decision 31). It is safe to run again. From `backend/`:
