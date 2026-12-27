@@ -6,28 +6,60 @@ import { AppHeader } from '@/components/app-header'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
-import { useAuth } from '@/modules/auth/auth-store'
+import { getAuthState, useAuth } from '@/modules/auth/auth-store'
 import { AskSheet } from './ask-sheet'
 import { BallFeed } from './ball-feed'
-import { CallOverCard } from './call-over-card'
+import { CallOverCard, type CurrentOver } from './call-over-card'
 import { ChatPanel } from './chat-panel'
+import {
+  ballsUntilLock,
+  callsQuery,
+  leaderboardQuery,
+  openOver,
+  overRunsSoFar,
+  placeCall,
+  type Bucket,
+  type Call,
+  type CallsResponse,
+  type OpenOver,
+} from './fan-api'
 import { Leaderboard } from './leaderboard'
 import { ballsQuery, battingTeam, matchQuery, scoreView, toBall } from './live-match'
 import { Scorebug } from './scorebug'
-import { CHAT, CURRENT_CALL, NEXT_CALL, TABLE, TABLE_SIZE, YOUR_ROW, type Bucket } from './sample-match'
+import { useChat } from './use-chat'
 import { useLiveFeed } from './use-live-feed'
 
 /*
- * Match centre layout (system.md, Layout). The scoreboard and the feed are
- * live: the match and its balls load over HTTP, then the WebSocket adds each
- * new ball. Calls, the table and chat still run on SAMPLE data; the pick is
- * kept only in this component to exercise the sign-in-when-you-act flow.
+ * Match centre layout (system.md, Layout). The match and its balls load over
+ * HTTP, then the WebSocket adds each new ball. The open over for calls is
+ * worked out from the latest ball; the table and the fan's calls are
+ * refetched after each over. Chat has its own socket, open only while the
+ * chat is on screen.
  */
 
 const DESKTOP = '(min-width: 1024px)'
 /** How long a finished demo match stays on screen before the next one takes over. */
 const NEXT_DEMO_AFTER_MS = 8000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+type Tab = 'live' | 'table' | 'chat'
+
+/** "1-8": which over a pending call or its error belongs to. */
+const overKey = (over: OpenOver) => `${over.innings}-${over.over}`
+
+/** The fan's call for one over, if any. */
+function callFor(calls: Call[] | undefined, innings: number, over: number): Call | undefined {
+  return calls?.find((c) => c.innings === innings && c.over === over)
+}
+
+/** Words for a refused call. The server's 409 message already says why. */
+function callError(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 409) return error.message
+    if (error.status === 0) return 'You’re offline, so the call wasn’t made. Try again.'
+  }
+  return 'The call didn’t go through. Try again.'
+}
 
 /** True while the media query matches; follows resizes. */
 function useMediaQuery(query: string): boolean {
@@ -45,10 +77,13 @@ export function MatchPage() {
   const { matchId: routeId = 'demo' } = useParams()
   const requireAuth = useRequireAuth()
   const desktop = useMediaQuery(DESKTOP)
-  const [pick, setPick] = useState<Bucket | null>(null)
+  const [tab, setTab] = useState<Tab>('live')
+  const [sending, setSending] = useState<{ key: string; bucket: Bucket } | null>(null)
+  const [refused, setRefused] = useState<{ key: string; text: string } | null>(null)
   const queryClient = useQueryClient()
   const auth = useAuth()
   const isAdmin = auth.status === 'signed-in' && auth.user.role === 'admin'
+  const userId = auth.status === 'signed-in' ? auth.user.id : null
 
   // A slug such as `demo` is looked up once; from then on everything goes by the match's id.
   const detail = useQuery(matchQuery(routeId))
@@ -56,6 +91,24 @@ export function MatchPage() {
   const balls = useQuery({ ...ballsQuery(id ?? ''), enabled: Boolean(id) })
   const ended = detail.data?.match.status === 'COMPLETED' || Boolean(balls.data?.at(-1)?.result)
   const feedStatus = useLiveFeed(id, Boolean(id) && balls.isSuccess && !ended)
+  const calls = useQuery({ ...callsQuery(id ?? '', userId), enabled: Boolean(id) })
+  const table = useQuery({ ...leaderboardQuery(id ?? '', userId), enabled: Boolean(id) })
+  const chat = useChat(id, desktop || tab === 'chat')
+
+  // An over just ended: it has been scored (or is being scored; the server waits), so reload the table and the calls.
+  const latest = balls.data?.at(-1)
+  const overEnded = Boolean(latest && (latest.overComplete || latest.inningsComplete))
+  useEffect(() => {
+    if (!id || !overEnded) return
+    void queryClient.invalidateQueries({ queryKey: ['leaderboard', id] })
+    void queryClient.invalidateQueries({ queryKey: ['calls', id] })
+  }, [id, overEnded, latest?.seq, queryClient])
+
+  // Play resumed after a pause: ask the server again which over is open.
+  const serverClosed = calls.data?.open === null && !ended
+  useEffect(() => {
+    if (id && serverClosed) void queryClient.invalidateQueries({ queryKey: ['calls', id] })
+  }, [id, serverClosed, latest?.seq, queryClient])
 
   // The demo loops: once a match ends, show its result for a moment, then load the next one.
   useEffect(() => {
@@ -86,20 +139,65 @@ export function MatchPage() {
   const thisOver = last ? feedBalls.filter((b) => b.innings === last.innings && b.over === last.over) : []
   const battingShort = { 1: battingTeam(data, 1).code, 2: battingTeam(data, 2).code }
 
+  const matchId = data.match.id
+  // The latest ball moves the open over at once; the server's answer closes it when no one is bowling this match.
+  const nextOver = ended ? null : openOver(data.match.format, latest)
+  const paused = nextOver !== null && calls.data?.open === null
+  const open = paused ? null : nextOver
+  const openKey = open ? overKey(open) : ''
+  const myCall = open ? callFor(calls.data?.predictions, open.innings, open.over) : undefined
+  const latestCall = latest ? callFor(calls.data?.predictions, latest.innings, latest.over) : undefined
+  const current: CurrentOver | null = latest
+    ? {
+        over: latest.over,
+        runsSoFar: overRunsSoFar(balls.data ?? [], latest.innings, latest.over),
+        call: latestCall?.bucket ?? null,
+        points: latestCall?.points ?? null,
+        done: latest.overComplete || latest.inningsComplete,
+      }
+    : null
+
+  /** Sends the call for the over shown when the fan tapped; the server refuses it if that over has started. */
+  function submit(target: OpenOver, bucket: Bucket): void {
+    const key = overKey(target)
+    setSending({ key, bucket })
+    setRefused(null)
+    placeCall(matchId, { ...target, bucket })
+      .then((made) => {
+        const state = getAuthState()
+        const me = state.status === 'signed-in' ? state.user.id : null
+        queryClient.setQueryData<CallsResponse>(callsQuery(matchId, me).queryKey, (res) =>
+          res ? { ...res, predictions: [...res.predictions, made] } : { open: target, predictions: [made] },
+        )
+      })
+      .catch((error: unknown) => {
+        setRefused({ key, text: callError(error) })
+        // A 409 may mean this fan already called it (another tab): show that call.
+        void queryClient.invalidateQueries({ queryKey: ['calls', matchId] })
+      })
+      .finally(() => setSending(null))
+  }
+
   function choose(bucket: Bucket): void {
+    if (!open) return
+    const target = open
     requireAuth(
-      { action: 'call this over', detail: `Your call of ${bucket} runs for over ${NEXT_CALL.over} is kept until you're in.` },
-      () => setPick(bucket),
+      { action: 'call this over', detail: `Your call of ${bucket} runs for over ${target.over} goes in as soon as you're in.` },
+      () => submit(target, bucket),
     )
   }
 
   const call = (
     <CallOverCard
-      nextOver={NEXT_CALL.over}
-      ballsUntilLock={NEXT_CALL.ballsUntilLock}
-      pick={pick}
+      open={open}
+      paused={paused}
+      chase={Boolean(open && latest && open.innings !== latest.innings)}
+      ballsLeft={ballsUntilLock(latest)}
+      call={myCall?.bucket ?? null}
+      sending={sending?.key === openKey ? sending.bucket : null}
+      error={refused?.key === openKey ? refused.text : null}
       onPick={choose}
-      current={CURRENT_CALL}
+      current={current}
     />
   )
   const feed = balls.isError ? (
@@ -116,8 +214,10 @@ export function MatchPage() {
   ) : (
     <BallFeed balls={feedBalls} battingShort={battingShort} />
   )
-  const table = <Leaderboard rows={TABLE} you={YOUR_ROW} totalFans={TABLE_SIZE} />
-  const chat = <ChatPanel messages={CHAT} />
+  const tablePanel = (
+    <Leaderboard table={table.data} loading={table.isPending} failed={table.isError} retry={() => void table.refetch()} />
+  )
+  const chatPanel = <ChatPanel matchId={matchId} messages={chat.messages} status={chat.status} onSent={chat.add} open={!ended} />
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -144,12 +244,12 @@ export function MatchPage() {
           </section>
           <div className="flex flex-col gap-3 pt-3">
             <div className="px-4">{call}</div>
-            {table}
+            {tablePanel}
           </div>
-          <div className="flex max-h-[44rem] flex-col">{chat}</div>
+          <div className="flex max-h-[44rem] flex-col">{chatPanel}</div>
         </main>
       ) : (
-        <Tabs.Root defaultValue="live" className="flex flex-1 flex-col">
+        <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex flex-1 flex-col">
           <Tabs.List aria-label="Match" className="flex border-b border-border">
             {(['live', 'table', 'chat'] as const).map((tab) => (
               <Tabs.Trigger
@@ -166,16 +266,16 @@ export function MatchPage() {
             {feed}
           </Tabs.Content>
           <Tabs.Content value="table" className="outline-none">
-            {table}
+            {tablePanel}
           </Tabs.Content>
           <Tabs.Content value="chat" className="flex flex-1 flex-col outline-none">
-            {chat}
+            {chatPanel}
           </Tabs.Content>
         </Tabs.Root>
       )}
 
       {/* Bottom padding keeps the floating Ask button off the last row. */}
-      <p className="px-4 pt-3 pb-20 text-caption text-ink-3">Calls, the table and chat show sample data for now.</p>
+      <div aria-hidden="true" className="pb-20" />
       {!desktop && <AskSheet />}
     </div>
   )

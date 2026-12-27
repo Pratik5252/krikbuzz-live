@@ -36,9 +36,12 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | GET | `/api/matches/:id` | The match and its scoreboard; `:id` is a match id or a slug such as `demo` |
 | GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq`, in order: `{ "balls": [...] }` |
 | WS | `/ws?matchId=<id>&since=<seq>` | Live balls, with missed balls replayed first |
-| POST | `/api/matches/:id/predictions` | Predict the runs bucket for an over |
-| GET | `/api/matches/:id/leaderboard` | Prediction leaderboard |
-| POST | `/api/matches/:id/chat` | Send a chat message |
+| WS | `/ws/chat?matchId=<id>` | Fan chat: one `chat-history` frame with the latest messages, then a `chat` frame per new message |
+| POST | `/api/matches/:id/predictions` | Signed in: call the runs of the open over `{innings, over, bucket}`, bucket `0-5`, `6-10` or `11+`. 201; 409 when the over is not open or already called |
+| GET | `/api/matches/:id/predictions` | The over open for calls and, signed in, your own calls with their points |
+| GET | `/api/matches/:id/leaderboard` | Top 20 of the match's table, the number of fans in it and, signed in, your own rank |
+| POST | `/api/matches/:id/chat` | Signed in: send `{text}` (1-280 characters). 201; 409 after the match; 429 with `Retry-After` past 5 messages in 10 s |
+| GET | `/api/matches/:id/chat` | The latest messages of the match, oldest first |
 | POST | `/api/matches/:id/ask` | Ask a question about the match |
 | POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
 | POST | `/api/matches/:id/simulate` | Admin only: `{action: start \| stop \| restart, format?, minDelayMs?, maxDelayMs?}`; an empty body starts the match |
@@ -50,7 +53,7 @@ Requires Node.js, pnpm and Docker.
 ```powershell
 pnpm install                     # install every workspace package (repo root)
 cd backend
-docker compose up -d             # start local PostgreSQL 17 on port 5442
+docker compose up -d             # start local PostgreSQL 17 on port 5442 and Redis on 6378
 copy .env.example .env           # local DATABASE_URL
 pnpm start:dev                   # NestJS in watch mode
 ```
@@ -91,7 +94,11 @@ The role is read from the database on every request, so the next call with that 
 
 Admins land on `/admin` after signing in. It lists every match with its state and score and lets them start, pause, re-pace and restart it, or create a new one. Admins can still open the fan screen; the header switches between the two.
 
-On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-2.8 seconds, so fans see one at least every 3 seconds even when a save is slow, and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later).
+On startup the backend resumes every live match from its stored balls and starts the `demo` match (IND v AUS, T20) if none is live, so seed the data first. The demo bowls a ball every 2-2.8 seconds, so fans see one at least every 3 seconds even when a save is slow, and starts a new match when one ends. Set `SIMULATOR_ENABLED=false` to run an instance that serves reads and sockets but bowls nothing (for tests, or a second instance later). Predictions are accepted only by the instance that bowls the match.
+
+### Redis (optional)
+
+Chat keeps the latest `CHAT_HISTORY_SIZE` messages per match (default 100). With `REDIS_URL` set they live in Redis, shared by every instance and kept across a deploy; without it, or while Redis is down, they live in the API's memory and chat keeps working. Locally, add `REDIS_URL=redis://localhost:6378` to `backend/.env` to use the Redis from `docker compose`. In production `REDIS_URL` carries a password (`rediss://` for TLS) and belongs only in the host's environment; keep the Redis port closed to the internet.
 
 Every WebSocket message is a ball:
 

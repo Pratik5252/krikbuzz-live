@@ -1,5 +1,5 @@
 import { ballSpoken, type Ball, type BallKind } from './live-match'
-import type { CallResult } from './sample-match'
+import type { CallResult } from './fan-api'
 
 /*
  * The signature element (system.md): balls are round chips carrying their
