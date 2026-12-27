@@ -18,7 +18,8 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   // Credentials are needed only for the refresh cookie, which in production goes
   // through the Vercel rewrite (same origin). This covers direct calls in dev.
-  app.enableCors({ origin: process.env['FRONTEND_ORIGIN'] ?? 'http://localhost:5173', credentials: true });
+  // Retry-After is exposed so the page can say how long to wait after a 429 or 503.
+  app.enableCors({ origin: process.env['FRONTEND_ORIGIN'] ?? 'http://localhost:5173', credentials: true, exposedHeaders: ['Retry-After'] });
   app.enableShutdownHooks();
   await app.listen(process.env['PORT'] ?? 3000);
 }

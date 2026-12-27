@@ -23,6 +23,7 @@ import { chatKey } from '../src/modules/chat/services/redis-chat.store.js';
 process.env['SIMULATOR_ENABLED'] = 'false';
 // Never call the AI provider from tests, even with a key in .env.
 process.env['COMMENTARY_ENABLED'] = 'false';
+process.env['ASK_ENABLED'] = 'false';
 
 // One app for the whole file: the Prisma client is a process-wide singleton,
 // and closing an app closes it.
@@ -606,5 +607,21 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
       socket.on('error', reject);
     });
     expect(code).toBe(4404);
+  });
+
+  it('ask: sign-in, 1-300 characters, 503 while switched off', async () => {
+    await request(app.getHttpServer())
+      .post(`/api/matches/${matchId}/ask`)
+      .send({ question: 'Who is top scorer?' })
+      .expect(401);
+    const ask = (question: string) =>
+      request(app.getHttpServer())
+        .post(`/api/matches/${matchId}/ask`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ question });
+    await ask('   ').expect(400);
+    await ask('x'.repeat(301)).expect(400);
+    const off = await ask('Who is top scorer?').expect(503);
+    expect(off.headers['retry-after']).toBeUndefined();
   });
 });

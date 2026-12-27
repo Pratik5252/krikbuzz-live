@@ -15,12 +15,15 @@ export class ApiError extends Error {
   readonly status: number
   /** Field messages from the backend's ValidationPipe (400), e.g. "email must be an email". */
   readonly details: string[]
+  /** Seconds from the `Retry-After` header of a 429 or 503; null when there is none. */
+  readonly retryAfterS: number | null
 
-  constructor(status: number, message: string, details: string[] = []) {
+  constructor(status: number, message: string, details: string[] = [], retryAfterS: number | null = null) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.details = details
+    this.retryAfterS = retryAfterS
   }
 }
 
@@ -42,10 +45,12 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
     const message = (body as { message?: unknown } | null)?.message
+    const retryAfter = Number(response.headers.get('Retry-After'))
     throw new ApiError(
       response.status,
       typeof message === 'string' ? message : `Request failed with ${response.status}`,
       Array.isArray(message) ? message.filter((m): m is string => typeof m === 'string') : [],
+      Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
     )
   }
   return body as T

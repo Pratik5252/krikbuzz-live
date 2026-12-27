@@ -250,7 +250,7 @@ function MatchPage() {
           <section aria-label="Live" className="flex min-h-0 flex-col">
             <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-1.5">
               <h2 className="text-caption font-semibold tracking-[0.06em] text-ink-2 uppercase">Ball by ball</h2>
-              <AskSheet inline />
+              <AskSheet matchId={matchId} inline />
             </div>
             {/* Focusable so the feed scrolls from the keyboard too. */}
             <div
@@ -295,7 +295,7 @@ function MatchPage() {
 
       {/* Bottom padding keeps the floating Ask button off the last row. */}
       {!desktop && <div aria-hidden="true" className="pb-20" />}
-      {!desktop && <AskSheet />}
+      {!desktop && <AskSheet matchId={matchId} />}
     </div>
   )
 }

@@ -102,6 +102,18 @@ export async function placeCall(matchId: string, call: OpenOver & { bucket: Buck
   return res.prediction
 }
 
+/** The one answer the server gives when the match data cannot settle a question. */
+export const ASK_REFUSAL = "The match data doesn't cover that."
+
+/** Asks a question about the match; the answer comes only from its stored data. */
+export async function askMatch(matchId: string, question: string): Promise<string> {
+  const res = await authRequest<{ answer: string }>(`${API_URL}/api/matches/${matchId}/ask`, {
+    method: 'POST',
+    body: JSON.stringify({ question }),
+  })
+  return res.answer
+}
+
 export async function sendChat(matchId: string, text: string): Promise<ChatMessage> {
   const res = await authRequest<{ message: ChatMessage }>(`${API_URL}/api/matches/${matchId}/chat`, {
     method: 'POST',

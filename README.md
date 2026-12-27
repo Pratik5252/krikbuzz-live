@@ -12,7 +12,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 - Over predictions with a live leaderboard.
 - Fan chat with rate limiting and AI moderation.
 - AI commentary on the balls that matter (fours, sixes, wickets, the last ball of each over, the end of an innings) while at least one signed-in fan is watching; every other ball shows a line built from its own data. Lines are generated once, stored with the ball and sent on the live socket.
-- "Ask the match" answers grounded in stored data.
+- "Ask the match": signed-in fans ask questions and get answers built only from the match's stored data; a question the data cannot answer gets a plain refusal, and an answer with a number the data does not hold is never shown.
 
 ## Stack
 
@@ -44,7 +44,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | GET | `/api/matches/:id/leaderboard` | Top 20 of the match's table, the number of fans in it and, signed in, your own rank |
 | POST | `/api/matches/:id/chat` | Signed in: send `{text}` (1-280 characters). 201; 409 after the match; 429 with `Retry-After` past 5 messages in 10 s |
 | GET | `/api/matches/:id/chat` | The latest messages of the match, oldest first |
-| POST | `/api/matches/:id/ask` | Ask a question about the match |
+| POST | `/api/matches/:id/ask` | Signed in: `{question}` (1-300 characters). 200 `{answer}`, which is "The match data doesn't cover that." when the data cannot answer; 429 with `Retry-After` past 5 questions a minute; 503 when Ask is off, or with `Retry-After` while the models are busy |
 | POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
 | POST | `/api/matches/:id/simulate` | Admin only: `{action: start \| stop \| restart, format?, minDelayMs?, maxDelayMs?}`; an empty body starts the match |
 
@@ -120,6 +120,21 @@ Set in `backend/.env`:
 | `COMMENTARY_MODELS` | `AI_MODELS` | A different model list for commentary only |
 
 On Google's free tier, requests are used to improve Google's products, and the daily quota is shown at https://aistudio.google.com/rate-limit.
+
+### Ask the match (optional)
+
+A fan's question is answered from the match's stored data, never from the model's memory:
+
+1. The backend builds a compact scorecard from the match state and every ball: batting and bowling cards, fall of wickets, extras, boundaries, runs per over and per phase, and the chase. Totals are worked out in code, so the model reads numbers and never adds them up.
+2. The scorecard and the question go to the model, which is told to answer only from the scorecard and otherwise reply "The match data doesn't cover that."
+3. Every number in the answer, in digits or words, must appear in the scorecard. An answer with any other number is replaced by that refusal.
+
+No vector database: a whole match fits in one prompt. Answers are cached per match, last ball and question, so the same question between two balls costs one request.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ASK_ENABLED` | `false` | `true` turns Ask the match on (needs `GEMINI_API_KEY`) |
+| `ASK_MODELS` | `gemma-4-31b-it,gemma-4-26b-a4b-it` | Models for questions, tried in order. Kept apart from commentary so questions never use its quota; Gemma has a large free daily quota but starts slowly, so an answer may take a few seconds |
 
 ### WebSocket messages
 
