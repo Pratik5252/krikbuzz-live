@@ -1,4 +1,4 @@
-# Local PostgreSQL for development and tests. Hosted database: Supabase.
+# Local PostgreSQL and Redis for development and tests. Hosted database: Supabase.
 # Start: docker compose up -d   Stop: docker compose down   Wipe data: docker compose down -v
 services:
   db:
@@ -13,6 +13,17 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U krikbuzz -d krikbuzz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    # Optional: chat history. Set REDIS_URL=redis://localhost:6378 in .env to use it.
+    image: redis:8-alpine
+    ports:
+      - "127.0.0.1:6378:6379" # this machine only; never expose Redis to the network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
