@@ -1,5 +1,8 @@
-import { Lock, Timer } from 'lucide-react'
+import { useState } from 'react'
+import { ChevronDown, ChevronUp, Lock, Timer } from 'lucide-react'
 import { RadioGroup } from 'radix-ui'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BUCKETS, type Bucket, type CallResult, type OpenOver } from './fan-api'
 
 /** Runs at which the meter is full; 11+ fills from 11 to here. */
@@ -51,7 +54,7 @@ export function CallOverCard({ open, paused, chase, ballsLeft, call, sending, er
         {open && (
           <p className="flex items-center gap-1 text-xs text-ink-3 tabular-nums">
             <Timer className="size-3.5" aria-hidden="true" />
-            {ballsLeft === 0 ? 'Locks at the next ball' : `Open for ${ballsLeft} more ${ballsLeft === 1 ? 'ball' : 'balls'}`}
+            {lockText(ballsLeft)}
           </p>
         )}
       </div>
@@ -127,8 +130,179 @@ export function CallOverCard({ open, paused, chase, ballsLeft, call, sending, er
   )
 }
 
-/** Three bucket bands with a marker at the runs scored so far in the over. */
-function RunsMeter({ runs, pick, label }: { runs: number; pick: Bucket | null; label: string }) {
+/** Words for when the open over locks. */
+function lockText(ballsLeft: number): string {
+  return ballsLeft === 0 ? 'Locks at the next ball' : `Open for ${ballsLeft} more ${ballsLeft === 1 ? 'ball' : 'balls'}`
+}
+
+/** Remembers whether the fan minimised the floating call card. */
+const DOCK_MIN_KEY = 'krikbuzz.callDockMinimised'
+
+/** One line for the minimised card: what matters about calls right now. */
+function dockSummary({ open, paused, ballsLeft, call, sending, current }: CallOverCardProps): string {
+  if (open && (call ?? sending)) return `Over ${open.over} · your call ${call ?? sending}`
+  if (open) return `Call over ${open.over} · ${ballsLeft === 0 ? 'locks next ball' : `${ballsLeft} ${ballsLeft === 1 ? 'ball' : 'balls'} left`}`
+  if (paused) return 'Calls paused'
+  if (current) return `Over ${current.over} · ${current.runsSoFar} so far`
+  return 'Over calls'
+}
+
+/**
+ * Mobile: the over call as a card floating above the bottom bar, over the
+ * feed. It shows only what the moment needs: before the fan calls, the three
+ * buckets; after, one line with their call and when it locks. The over being
+ * bowled shows its runs meter only when the fan called it. The fan can
+ * minimise it to a small pill (remembered); the pill shows a dot while an
+ * over is open and not yet called. Hidden once no over is left to call.
+ */
+export function CallOverDock(props: CallOverCardProps) {
+  const { open, paused, chase, ballsLeft, call, sending, error, onPick, current } = props
+  const headingId = 'call-over-dock-heading'
+  const [minimised, setMinimised] = useState(() => localStorage.getItem(DOCK_MIN_KEY) === 'true')
+  const chosen = call ?? sending
+  const showCurrent = current !== null && current.call !== null
+  if (!open && !paused && !showCurrent) return null
+
+  function toggle(next: boolean): void {
+    setMinimised(next)
+    localStorage.setItem(DOCK_MIN_KEY, String(next))
+  }
+
+  if (minimised) {
+    const waiting = open !== null && chosen === null
+    return (
+      <button
+        type="button"
+        aria-expanded="false"
+        aria-label={`Show over calls: ${dockSummary(props)}`}
+        onClick={() => toggle(false)}
+        className="absolute right-3 bottom-3 z-10 flex h-10 origin-bottom-right animate-pop-in items-center gap-2 rounded-full border border-rule-strong bg-stand-high pr-3 pl-3.5 text-xs font-medium text-sightscreen shadow-lg outline-none transition-transform duration-150 ease-broadcast focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]"
+      >
+        {waiting && <span aria-hidden="true" className="size-1.5 animate-live-pulse rounded-full bg-live" />}
+        <span className="tabular-nums">{dockSummary(props)}</span>
+        <ChevronUp aria-hidden="true" className="size-4 text-ink-3" />
+      </button>
+    )
+  }
+
+  // One header line carries the state, so the card has no separate title row.
+  const title = open
+    ? chosen === null
+      ? chase
+        ? `Call over ${open.over} of the chase`
+        : `Call over ${open.over}`
+      : null
+    : paused
+      ? 'Calls paused'
+      : 'Over calls'
+
+  return (
+    <section
+      aria-labelledby={headingId}
+      className="absolute inset-x-3 bottom-3 z-10 flex animate-rise-in flex-col gap-2.5 rounded-xl border border-rule-strong bg-stand px-3 pt-2 pb-3 shadow-lg"
+    >
+      <div aria-live="polite" className="-mr-1.5 flex min-h-8 items-center justify-between gap-2">
+        <h2 id={headingId} className="min-w-0 truncate text-xs">
+          {title !== null ? (
+            <span className="text-caption font-semibold tracking-[0.06em] text-ink-2 uppercase">{title}</span>
+          ) : (
+            <span className="text-ink-3">
+              Over {open?.over} ·{' '}
+              {call ? (
+                <>
+                  your call <span className="font-semibold text-sightscreen tabular-nums">{call}</span>
+                </>
+              ) : (
+                `calling ${sending}…`
+              )}
+            </span>
+          )}
+        </h2>
+        <div className="flex shrink-0 items-center gap-1">
+          {open && (
+            <p className="flex items-center gap-1 text-xs text-ink-3 tabular-nums">
+              <Timer className="size-3.5" aria-hidden="true" />
+              {lockText(ballsLeft)}
+            </p>
+          )}
+          <Button variant="ghost" size="icon-sm" aria-label="Minimise over calls" aria-expanded="true" onClick={() => toggle(true)}>
+            <ChevronDown />
+          </Button>
+        </div>
+      </div>
+
+      {open && chosen === null && (
+        <>
+          <RadioGroup.Root
+            aria-labelledby={headingId}
+            value=""
+            onValueChange={(value) => onPick(value as Bucket)}
+            className="grid grid-cols-3 gap-1.5"
+          >
+            {BUCKETS.map(({ value, label }) => (
+              <RadioGroup.Item
+                key={value}
+                value={value}
+                aria-label={`${value} runs, ${label.toLowerCase()} over`}
+                className="flex h-11 items-baseline justify-center gap-1.5 rounded-md border border-border bg-stand-raised pt-2.5 outline-none transition-[background-color,transform] duration-150 ease-broadcast hover:bg-stand-high focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-stand active:scale-[0.97]"
+              >
+                <span className="font-display text-lg leading-none font-bold tabular-nums">{value}</span>
+                <span className="text-caption text-ink-3">{label}</span>
+              </RadioGroup.Item>
+            ))}
+          </RadioGroup.Root>
+          {error && (
+            <p role="alert" className="text-xs text-destructive">
+              {error}
+            </p>
+          )}
+        </>
+      )}
+
+      {showCurrent && (
+        <div className={`flex flex-col gap-1.5 ${open && chosen === null ? 'border-t border-border pt-2.5' : ''}`}>
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <p className="min-w-0 truncate text-ink-3">
+              Over {current.over} · your call <span className="font-semibold text-sightscreen tabular-nums">{current.call}</span>
+              {current.points !== null && <span className="text-ink-2 tabular-nums"> · {current.points} pts</span>}
+            </p>
+            <p className="shrink-0 text-ink-2 tabular-nums">
+              <span className="font-semibold text-sightscreen">{current.runsSoFar}</span> {current.done ? 'runs' : 'so far'}
+            </p>
+          </div>
+          <RunsMeter
+            runs={current.runsSoFar}
+            pick={current.call}
+            compact
+            label={`Over ${current.over}: ${current.runsSoFar} runs ${current.done ? '' : 'so far'}`.trim()}
+          />
+        </div>
+      )}
+
+      {!open && paused && !showCurrent && <p className="-mt-1 text-xs text-ink-3">They open again when the next ball is on its way.</p>}
+    </section>
+  )
+}
+
+/** The dock while the balls load. */
+export function CallOverDockSkeleton() {
+  return (
+    <div aria-hidden="true" className="absolute inset-x-3 bottom-3 z-10 flex flex-col gap-2 rounded-xl border border-rule-strong bg-stand p-3">
+      <div className="flex justify-between">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-28" />
+      </div>
+      <div className="grid grid-cols-3 gap-1.5">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-11 rounded-md" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Three bucket bands with a marker at the runs scored so far in the over. `compact` drops the labels under the bands. */
+function RunsMeter({ runs, pick, label, compact = false }: { runs: number; pick: Bucket | null; label: string; compact?: boolean }) {
   const at = (Math.min(runs, METER_MAX) / METER_MAX) * 100
   return (
     <div role="meter" className="overflow-x-clip" aria-label={label} aria-valuemin={0} aria-valuemax={METER_MAX} aria-valuenow={Math.min(runs, METER_MAX)}>
@@ -149,11 +323,28 @@ function RunsMeter({ runs, pick, label }: { runs: number; pick: Bucket | null; l
           <span className="block h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-sightscreen" />
         </span>
       </div>
-      <div aria-hidden="true" className="mt-1 flex gap-0.5 text-caption text-ink-3 tabular-nums">
+      <div aria-hidden="true" className={`mt-1 flex gap-0.5 text-caption text-ink-3 tabular-nums ${compact ? 'hidden' : ''}`}>
         {BUCKETS.map(({ value }) => (
           <span key={value} style={{ flexGrow: BAND_WIDTH[value] }} className={`basis-0 ${value === pick ? 'font-medium text-ink-2' : ''}`}>
             {value}
           </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** The call card while the balls load, so the feed below does not jump when it appears. */
+export function CallOverCardSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3">
+      <div className="flex justify-between">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-3 w-20" />
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-14 rounded-md" />
         ))}
       </div>
     </div>

@@ -1,15 +1,16 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { MessageCircleQuestion, MessagesSquare, PanelRightOpen, Radio, Trophy } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { AppHeader } from '@/components/app-header'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
 import { getAuthState, useAuth } from '@/modules/auth/auth-store'
-import { AskSheet } from './ask-sheet'
-import { BallFeed } from './ball-feed'
-import { CallOverCard, type CurrentOver } from './call-over-card'
+import { AskPanel } from './ask-panel'
+import { BallFeed, BallFeedSkeleton } from './ball-feed'
+import { CallOverCard, CallOverCardSkeleton, CallOverDock, CallOverDockSkeleton, type CurrentOver } from './call-over-card'
 import { ChatPanel } from './chat-panel'
 import {
   ballsUntilLock,
@@ -25,7 +26,7 @@ import {
 } from './fan-api'
 import { Leaderboard } from './leaderboard'
 import { ballsQuery, battingTeam, matchQuery, scoreView, toBall } from './live-match'
-import { Scorebug } from './scorebug'
+import { Scorebug, ScorebugSkeleton } from './scorebug'
 import { ScorecardDialog } from './scorecard-dialog'
 import { useChat } from './use-chat'
 import { useLiveFeed } from './use-live-feed'
@@ -34,16 +35,22 @@ import { useLiveFeed } from './use-live-feed'
  * Match centre layout (system.md, Layout). The match and its balls load over
  * HTTP, then the WebSocket adds each new ball. The open over for calls is
  * worked out from the latest ball; the table and the fan's calls are
- * refetched after each over. Chat has its own socket, open only while the
- * chat is on screen.
+ * refetched after each over. Chat has its own socket: always open on wide
+ * screens (so a folded chat can count new messages), open only on the chat
+ * tab on mobile.
  */
 
 const DESKTOP = '(min-width: 1024px)'
 /** How long a finished demo match stays on screen before the next one takes over. */
 const NEXT_DEMO_AFTER_MS = 8000
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+/** Remembers whether the fan folded the chat away on wide screens. */
+const CHAT_OPEN_KEY = 'krikbuzz.chatOpen'
 
-type Tab = 'live' | 'table' | 'chat'
+/** Mobile views, one per bottom-bar tab. */
+type Tab = 'live' | 'table' | 'chat' | 'ask'
+/** Wide-screen views of the main column. */
+type MainTab = 'live' | 'ask'
 
 /** "1-8": which over a pending call or its error belongs to. */
 const overKey = (over: OpenOver) => `${over.innings}-${over.over}`
@@ -78,7 +85,7 @@ function useMediaQuery(query: string): boolean {
 export function MatchRoute() {
   const auth = useAuth()
   const location = useLocation()
-  if (auth.status === 'loading') return <PageState title="Loading the match…" busy />
+  if (auth.status === 'loading') return <MatchSkeleton />
   if (auth.status === 'signed-out') {
     return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   }
@@ -90,6 +97,13 @@ function MatchPage() {
   const requireAuth = useRequireAuth()
   const desktop = useMediaQuery(DESKTOP)
   const [tab, setTab] = useState<Tab>('live')
+  const [mainTab, setMainTab] = useState<MainTab>('live')
+  const [chatOpen, setChatOpen] = useState(() => localStorage.getItem(CHAT_OPEN_KEY) !== 'false')
+  // When the chat was last folded away (or the page opened folded): newer messages count as unread.
+  const [chatClosedAt, setChatClosedAt] = useState(() => Date.now())
+  const chatColumn = useRef<HTMLDivElement>(null)
+  const chatRail = useRef<HTMLButtonElement>(null)
+  const chatToggled = useRef(false)
   const [sending, setSending] = useState<{ key: string; bucket: Bucket } | null>(null)
   const [refused, setRefused] = useState<{ key: string; text: string } | null>(null)
   const [scorecardOpen, setScorecardOpen] = useState(false)
@@ -107,6 +121,22 @@ function MatchPage() {
   const calls = useQuery({ ...callsQuery(id ?? '', userId), enabled: Boolean(id) })
   const table = useQuery({ ...leaderboardQuery(id ?? '', userId), enabled: Boolean(id) })
   const chat = useChat(id, desktop || tab === 'chat')
+
+  // After the fan folds or opens the chat, keep focus on what replaced the button they pressed.
+  useEffect(() => {
+    if (!chatToggled.current) return
+    chatToggled.current = false
+    if (chatOpen) chatColumn.current?.querySelector('input')?.focus()
+    else chatRail.current?.focus()
+  }, [chatOpen])
+
+  /** Folds the chat into its strip or opens it again, and remembers the choice. */
+  function toggleChat(open: boolean): void {
+    chatToggled.current = true
+    if (!open) setChatClosedAt(Date.now())
+    setChatOpen(open)
+    localStorage.setItem(CHAT_OPEN_KEY, String(open))
+  }
 
   // An over just ended: it has been scored (or is being scored; the server waits), so reload the table and the calls.
   const latest = balls.data?.at(-1)
@@ -132,7 +162,7 @@ function MatchPage() {
 
   const feedBalls = useMemo(() => (balls.data ?? []).map(toBall), [balls.data])
 
-  if (detail.isPending) return <PageState title="Loading the match…" busy />
+  if (detail.isPending) return <MatchSkeleton />
   if (detail.isError) {
     const missing = detail.error instanceof ApiError && detail.error.status === 404
     return missing ? (
@@ -200,19 +230,20 @@ function MatchPage() {
     )
   }
 
-  const call = (
-    <CallOverCard
-      open={open}
-      paused={paused}
-      chase={Boolean(open && latest && open.innings !== latest.innings)}
-      ballsLeft={ballsUntilLock(latest)}
-      call={myCall?.bucket ?? null}
-      sending={sending?.key === openKey ? sending.bucket : null}
-      error={refused?.key === openKey ? refused.text : null}
-      onPick={choose}
-      current={current}
-    />
-  )
+  const callProps = {
+    open,
+    paused,
+    chase: Boolean(open && latest && open.innings !== latest.innings),
+    ballsLeft: ballsUntilLock(latest),
+    call: myCall?.bucket ?? null,
+    sending: sending?.key === openKey ? sending.bucket : null,
+    error: refused?.key === openKey ? refused.text : null,
+    onPick: choose,
+    current,
+  }
+  const call = balls.isPending ? <CallOverCardSkeleton /> : <CallOverCard {...callProps} />
+  // Mobile: the call sits in a dock above the bottom bar, on the Live tab.
+  const callDock = balls.isPending ? <CallOverDockSkeleton /> : <CallOverDock {...callProps} />
   const feed = balls.isError ? (
     <div className="flex flex-col items-start gap-3 px-4 py-10">
       <p className="text-ink-2">The balls didn’t load.</p>
@@ -221,23 +252,33 @@ function MatchPage() {
       </Button>
     </div>
   ) : balls.isPending ? (
-    <p role="status" className="px-4 py-10 text-center text-ink-3">
-      Loading the balls…
-    </p>
+    <BallFeedSkeleton />
   ) : (
     <BallFeed balls={feedBalls} battingShort={battingShort} />
   )
   const tablePanel = (
     <Leaderboard table={table.data} loading={table.isPending} failed={table.isError} retry={() => void table.refetch()} />
   )
-  const chatPanel = <ChatPanel matchId={matchId} messages={chat.messages} status={chat.status} onSent={chat.add} open={!ended} />
+  const chatPanel = (
+    <ChatPanel
+      matchId={matchId}
+      messages={chat.messages}
+      status={chat.status}
+      onSent={chat.add}
+      open={!ended}
+      onCollapse={desktop ? () => toggleChat(false) : undefined}
+    />
+  )
+  const askPanel = <AskPanel matchId={matchId} />
+  // Messages from other fans since the chat was folded away, for the badge on the strip.
+  const unread = chatOpen ? 0 : chat.messages.filter((m) => m.userId !== userId && Date.parse(m.createdAt) > chatClosedAt).length
 
   return (
-    // Wide screens fit the page to the window; each column scrolls on its own under the scorebug.
-    <div className={desktop ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
+    // The page fits the window: header and scorebug stay put, and only the content under them scrolls.
+    <div className="flex h-dvh flex-col overflow-hidden">
       <AppHeader />
       {isAdmin && (
-        <p className="border-b border-border bg-stand px-4 py-2 text-xs text-ink-2 lg:px-6">
+        <p className="shrink-0 border-b border-border bg-stand px-4 py-2 text-xs text-ink-2 lg:px-6">
           You’re seeing the fan screen. Calls and chat are for fans;{' '}
           <Link to="/admin" className="font-medium text-sightscreen underline underline-offset-4">
             control this match in the simulator
@@ -249,56 +290,176 @@ function MatchPage() {
       <ScorecardDialog matchId={matchId} lastSeq={latest?.seq ?? 0} open={scorecardOpen} onOpenChange={setScorecardOpen} />
 
       {desktop ? (
-        <main className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] grid-rows-[minmax(0,1fr)] divide-x divide-border">
-          <section aria-label="Live" className="flex min-h-0 flex-col">
-            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-1.5">
-              <h2 className="text-caption font-semibold tracking-[0.06em] text-ink-2 uppercase">Ball by ball</h2>
-              <AskSheet matchId={matchId} inline />
-            </div>
-            {/* Focusable so the feed scrolls from the keyboard too. */}
-            <div
-              tabIndex={0}
+        <main
+          className={`mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-rows-[minmax(0,1fr)] divide-x divide-border ${
+            chatOpen ? 'grid-cols-[minmax(0,1fr)_360px_360px]' : 'grid-cols-[minmax(0,1fr)_360px_3rem]'
+          }`}
+        >
+          <Tabs.Root value={mainTab} onValueChange={(value) => setMainTab(value as MainTab)} className="flex min-h-0 flex-col">
+            <Tabs.List aria-label="Match view" className="flex h-11 shrink-0 gap-1 border-b border-border px-2">
+              <ViewTab value="live" icon={<Radio />} label="Live" />
+              <ViewTab value="ask" icon={<MessageCircleQuestion />} label="Ask the match" />
+            </Tabs.List>
+            {/* Both views stay mounted, so the feed keeps its place and Ask keeps its answers. */}
+            <Tabs.Content
+              value="live"
+              forceMount
               aria-label="Ball by ball feed"
-              className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+              className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=inactive]:hidden data-[state=active]:animate-view-in"
             >
               {feed}
-            </div>
-          </section>
+            </Tabs.Content>
+            <Tabs.Content value="ask" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
+              {askPanel}
+            </Tabs.Content>
+          </Tabs.Root>
           <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pt-3">
             <div className="px-4">{call}</div>
             {tablePanel}
           </div>
-          <div className="flex min-h-0 flex-col">{chatPanel}</div>
+          <div ref={chatColumn} id="match-chat" className="flex min-h-0 flex-col [&>*]:animate-view-in">
+            {chatOpen ? chatPanel : <ChatRail ref={chatRail} unread={unread} onOpen={() => toggleChat(true)} />}
+          </div>
         </main>
       ) : (
-        <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex flex-1 flex-col">
-          <Tabs.List aria-label="Match" className="flex border-b border-border">
-            {(['live', 'table', 'chat'] as const).map((tab) => (
-              <Tabs.Trigger
-                key={tab}
-                value={tab}
-                className="h-11 flex-1 text-sm font-medium text-ink-3 capitalize outline-none transition-colors duration-150 hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:text-sightscreen data-[state=active]:shadow-[inset_0_-2px_0_var(--floodlight)]"
-              >
-                {tab}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
-          <Tabs.Content value="live" className="flex flex-col outline-none">
-            <div className="px-4 pt-3 pb-1">{call}</div>
-            {feed}
-          </Tabs.Content>
-          <Tabs.Content value="table" className="outline-none">
-            {tablePanel}
-          </Tabs.Content>
-          <Tabs.Content value="chat" className="flex flex-1 flex-col outline-none">
-            {chatPanel}
-          </Tabs.Content>
+        <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex min-h-0 flex-1 flex-col">
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {/* Every tab stays mounted: the feed keeps its scroll, Ask its answers, chat what was typed. */}
+            <Tabs.Content
+              value="live"
+              forceMount
+              className="min-h-0 flex-1 overflow-y-auto outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in"
+            >
+              {feed}
+              {/* Room to scroll the last balls out from under the floating call card. */}
+              <div aria-hidden="true" className="h-40" />
+            </Tabs.Content>
+            <Tabs.Content value="table" forceMount className="min-h-0 flex-1 overflow-y-auto outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
+              {tablePanel}
+            </Tabs.Content>
+            <Tabs.Content value="chat" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
+              {chatPanel}
+            </Tabs.Content>
+            <Tabs.Content value="ask" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
+              {askPanel}
+            </Tabs.Content>
+            {tab === 'live' && callDock}
+          </div>
+          <BottomBar />
         </Tabs.Root>
       )}
+    </div>
+  )
+}
 
-      {/* Bottom padding keeps the floating Ask button off the last row. */}
-      {!desktop && <div aria-hidden="true" className="pb-20" />}
-      {!desktop && <AskSheet matchId={matchId} />}
+const BOTTOM_TABS = [
+  { value: 'live', label: 'Live', icon: Radio },
+  { value: 'table', label: 'Table', icon: Trophy },
+  { value: 'chat', label: 'Chat', icon: MessagesSquare },
+  { value: 'ask', label: 'Ask', icon: MessageCircleQuestion },
+] as const
+
+/** Mobile navigation between the match views, pinned to the bottom like an app's tab bar. */
+function BottomBar() {
+  return (
+    <Tabs.List
+      aria-label="Match"
+      className="grid shrink-0 grid-cols-4 border-t border-border bg-stand pb-[env(safe-area-inset-bottom)]"
+    >
+      {BOTTOM_TABS.map(({ value, label, icon: Icon }) => (
+        <Tabs.Trigger
+          key={value}
+          value={value}
+          className="group flex h-14 flex-col items-center justify-center gap-1 text-caption font-medium text-ink-3 outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:text-sightscreen data-[state=active]:shadow-[inset_0_2px_0_var(--live)]"
+        >
+          <Icon aria-hidden="true" className="size-5 group-data-[state=active]:text-live" />
+          {label}
+        </Tabs.Trigger>
+      ))}
+    </Tabs.List>
+  )
+}
+
+/** One view tab in the main column's header on wide screens. */
+function ViewTab({ value, icon, label }: { value: MainTab; icon: ReactNode; label: string }) {
+  return (
+    <Tabs.Trigger
+      value={value}
+      className="flex items-center gap-1.5 px-3 text-sm font-medium text-ink-3 outline-none transition-colors duration-150 hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:text-sightscreen data-[state=active]:shadow-[inset_0_-2px_0_var(--live)] [&_svg]:size-4"
+    >
+      <span aria-hidden="true">{icon}</span>
+      {label}
+    </Tabs.Trigger>
+  )
+}
+
+interface ChatRailProps {
+  unread: number
+  onOpen: () => void
+  ref: Ref<HTMLButtonElement>
+}
+
+/** The chat folded away on wide screens: a slim strip that opens it again and counts new messages. */
+function ChatRail({ unread, onOpen, ref }: ChatRailProps) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-expanded="false"
+      aria-controls="match-chat"
+      aria-label={unread > 0 ? `Show chat, ${unread} new ${unread === 1 ? 'message' : 'messages'}` : 'Show chat'}
+      onClick={onOpen}
+      className="flex h-full w-full flex-col items-center gap-3 pt-3 text-ink-3 outline-none transition-colors duration-150 hover:bg-stand hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    >
+      <PanelRightOpen aria-hidden="true" className="size-4" />
+      <span className="relative">
+        <MessagesSquare aria-hidden="true" className="size-5" />
+        {unread > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1.5 -right-2 min-w-4 rounded-full bg-live px-1 text-center text-[10px] leading-4 font-semibold text-floodlight-ink tabular-nums"
+          >
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </span>
+      <span aria-hidden="true" className="text-caption font-semibold tracking-[0.06em] uppercase [writing-mode:vertical-rl]">
+        Fan chat
+      </span>
+    </button>
+  )
+}
+
+/** The match page while the match loads: the scorebug and the views in their real shape. */
+function MatchSkeleton() {
+  const desktop = useMediaQuery(DESKTOP)
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden">
+      <AppHeader />
+      <span role="status" className="sr-only">
+        Loading the match…
+      </span>
+      <ScorebugSkeleton />
+      {desktop ? (
+        <div className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] divide-x divide-border">
+          <div className="flex flex-col">
+            <div className="h-11 border-b border-border" />
+            <BallFeedSkeleton />
+          </div>
+          <div className="px-4 pt-3">
+            <CallOverCardSkeleton />
+          </div>
+          <div className="h-11 border-b border-border" />
+        </div>
+      ) : (
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 overflow-hidden">
+            <BallFeedSkeleton />
+          </div>
+          <CallOverDockSkeleton />
+          <div className="h-14 shrink-0 border-t border-border bg-stand" />
+        </div>
+      )}
     </div>
   )
 }

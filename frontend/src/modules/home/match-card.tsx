@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
@@ -61,12 +61,11 @@ function useNearScreen<T extends Element>(margin = '200px') {
   return [ref, near] as const
 }
 
-/** The line under a card: what opening it gives, and whether it needs signing in. */
-function CardFooter({ children }: { children: ReactNode }) {
+/** The line under the live card: opens the match, or says it needs signing in. */
+function CardFooter() {
   const auth = useAuth()
   return (
-    <div className="flex items-center justify-between gap-3 border-t border-border px-3 py-2 text-xs lg:px-5">
-      <span className="text-ink-3">{children}</span>
+    <div className="flex items-center justify-end border-t border-border px-3 py-2 text-xs lg:px-5">
       <span className="font-medium whitespace-nowrap text-sightscreen">{auth.status === 'signed-out' ? 'Sign in to open' : 'Open match'}</span>
     </div>
   )
@@ -107,13 +106,16 @@ export function LiveMatchCard({ match }: { match: MatchSummary }) {
   return (
     <Link to={to} onClick={open} className={`${CARD} bg-stand-raised`}>
       <Scorebug variant="card" score={score} thisOver={thisOver} feed={feed} />
-      <CardFooter>Ball by ball, AI commentary, over calls and fan chat</CardFooter>
+      <CardFooter />
     </Link>
   )
 }
 
-/** A finished match: both sides' scores and the result. Its scoreboard loads only when the card nears the screen. */
-export function FinishedMatchCard({ match }: { match: MatchSummary }) {
+/**
+ * A finished match: both sides' scores and the result. Its scoreboard loads only when the card nears the screen.
+ * `index` staggers the entrance, capped so cards added by scrolling never wait long.
+ */
+export function FinishedMatchCard({ match, index = 0 }: { match: MatchSummary; index?: number }) {
   const [ref, near] = useNearScreen<HTMLLIElement>()
   const detail = useQuery({ ...matchQuery(match.id), enabled: near })
   const auth = useAuth()
@@ -122,7 +124,7 @@ export function FinishedMatchCard({ match }: { match: MatchSummary }) {
   const result = detail.data?.scoreboard.result
 
   return (
-    <li ref={ref} className="flex">
+    <li ref={ref} className="flex animate-rise-in" style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}>
       <Link to={to} onClick={open} className={`${CARD} flex w-full flex-col bg-stand`}>
         <div className="flex flex-1 flex-col gap-3 px-4 pt-3.5 pb-4">
           <p className="flex items-center gap-2 text-xs text-ink-3">

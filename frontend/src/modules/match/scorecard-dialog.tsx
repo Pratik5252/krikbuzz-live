@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Tabs } from 'radix-ui'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { scorecardQuery, type InningsCard } from './scorecard'
@@ -39,9 +40,18 @@ export function ScorecardDialog({ matchId, lastSeq, open, onOpenChange }: Scorec
         </div>
 
         {card.isPending ? (
-          <p role="status" className="px-4 py-8 text-ink-3">
-            Loading the scorecard…
-          </p>
+          <div className="flex flex-col gap-3 px-4 py-4">
+            <span role="status" className="sr-only">
+              Loading the scorecard…
+            </span>
+            <Skeleton className="h-8 w-48" />
+            {['w-36', 'w-28', 'w-32', 'w-24', 'w-36', 'w-28'].map((width, i) => (
+              <div key={i} aria-hidden="true" className="flex items-center justify-between gap-4">
+                <Skeleton className={`h-3.5 ${width}`} />
+                <Skeleton className="h-3.5 w-24" />
+              </div>
+            ))}
+          </div>
         ) : card.isError ? (
           <div className="flex flex-col items-start gap-3 px-4 py-8">
             <p className="text-ink-2">The scorecard didn’t load. Check your connection and try again.</p>
@@ -58,7 +68,7 @@ export function ScorecardDialog({ matchId, lastSeq, open, onOpenChange }: Scorec
                 <Tabs.Trigger
                   key={inn.number}
                   value={String(inn.number)}
-                  className="flex h-11 flex-1 items-baseline justify-center gap-2 text-sm font-medium text-ink-3 outline-none transition-colors duration-150 hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:text-sightscreen data-[state=active]:shadow-[inset_0_-2px_0_var(--floodlight)]"
+                  className="flex h-11 flex-1 items-center justify-center gap-2 text-sm font-medium text-ink-3 outline-none transition-colors duration-150 hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=active]:text-sightscreen data-[state=active]:shadow-[inset_0_-2px_0_var(--live)]"
                 >
                   <span>{inn.batting}</span>
                   <span className="tabular-nums">{inn.score}</span>

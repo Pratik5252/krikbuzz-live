@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
 import type { CallResult, Leaderboard as Table, LeaderboardEntry } from './fan-api'
 import { CallChip } from './over-strip'
 
@@ -15,6 +16,31 @@ interface RowData {
   points: number
   lastCalls: CallResult[]
   you: boolean
+}
+
+/** The table while it loads: rows in the shape of table rows (rank, name, call chips, points). */
+function TableSkeleton() {
+  return (
+    <div>
+      <span role="status" className="sr-only">
+        Loading the table…
+      </span>
+      <ul aria-hidden="true" className="flex flex-col">
+        {['w-24', 'w-32', 'w-20', 'w-28', 'w-24'].map((width, i) => (
+          <li key={i} className="grid min-h-11 grid-cols-[2rem_1fr_6.25rem_3rem] items-center gap-x-3 border-b border-border px-4">
+            <Skeleton className="h-3 w-4" />
+            <Skeleton className={`h-3.5 ${width}`} />
+            <div className="flex gap-1">
+              {[0, 1, 2].map((c) => (
+                <Skeleton key={c} className="size-5.5 rounded-full" />
+              ))}
+            </div>
+            <Skeleton className="ml-auto h-3.5 w-6" />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 /** Live table: exact points and each fan's last calls as chips. Updated after every over. */
@@ -42,9 +68,7 @@ export function Leaderboard({ table, loading, failed, retry }: LeaderboardProps)
           </Button>
         </div>
       ) : loading ? (
-        <p role="status" className="px-4 py-6 text-ink-3">
-          Loading the table…
-        </p>
+        <TableSkeleton />
       ) : rows.length === 0 ? (
         <p className="px-4 py-6 text-ink-3">No over scored yet. Call the next over to get on the table.</p>
       ) : (
@@ -79,7 +103,7 @@ function Row({ row }: { row: RowData | LeaderboardEntry }) {
   return (
     <li
       className={`grid min-h-11 grid-cols-[2rem_1fr_6.25rem_3rem] items-center gap-x-3 border-b border-border px-4 ${
-        row.you ? 'bg-stand-raised shadow-[inset_2px_0_0_var(--floodlight)]' : ''
+        row.you ? 'bg-stand-raised shadow-[inset_2px_0_0_var(--live)]' : ''
       }`}
     >
       <span className="text-xs text-ink-3 tabular-nums">{row.rank}</span>

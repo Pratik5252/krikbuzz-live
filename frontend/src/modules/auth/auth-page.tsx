@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { AuthForm, type AuthMode } from './auth-form'
 import { useAuth } from './auth-store'
 import { landingFor, safeNext } from './safe-next'
@@ -18,7 +19,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
 
   return (
     <main className="flex min-h-dvh flex-col">
-      <header className="flex h-12 items-center border-b border-border px-4">
+      <header className="flex h-12 items-center justify-between border-b border-border px-4">
         <Link
           to={next}
           className="flex items-baseline gap-1.5 rounded-sm text-[15px] font-semibold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
@@ -26,6 +27,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
           Krikbuzz
           <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">Live</span>
         </Link>
+        <ThemeToggle />
       </header>
 
       {/* A small, confident heading on the night surface; the form sits on the light sheet below. */}

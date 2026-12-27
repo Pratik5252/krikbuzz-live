@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { SendHorizontal } from 'lucide-react'
+import { PanelRightClose, SendHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
 import { useAuth } from '@/modules/auth/auth-store'
@@ -16,6 +17,33 @@ interface ChatPanelProps {
   onSent: (message: ChatMessage) => void
   /** False once the match is over: reading stays, sending stops. */
   open: boolean
+  /** Wide screens: folds the chat into a slim strip. Absent on mobile, where chat is a tab. */
+  onCollapse?: () => void
+}
+
+/** Widths of the message lines in the loading rows. */
+const SKELETON_MESSAGES = ['w-3/4', 'w-1/2', 'w-5/6', 'w-2/5', 'w-2/3']
+
+/** The chat while its history loads: rows in the shape of messages. */
+function ChatSkeleton() {
+  return (
+    <div className="flex-1">
+      <span role="status" className="sr-only">
+        Loading the chat…
+      </span>
+      <ul aria-hidden="true" className="flex flex-col gap-3.5 px-4 pt-3">
+        {SKELETON_MESSAGES.map((width, i) => (
+          <li key={i} className="flex flex-col gap-1.5">
+            <div className="flex gap-2">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-3 w-10" />
+            </div>
+            <Skeleton className={`h-3.5 ${width}`} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 const TIME = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
@@ -44,7 +72,7 @@ function sendError(error: unknown): string {
 }
 
 /** Fan chat: dense messages, newest at the bottom, input pinned under them. Sending needs an account. */
-export function ChatPanel({ matchId, messages, status, onSent, open }: ChatPanelProps) {
+export function ChatPanel({ matchId, messages, status, onSent, open, onCollapse }: ChatPanelProps) {
   const id = useId()
   const requireAuth = useRequireAuth()
   const auth = useAuth()
@@ -81,21 +109,26 @@ export function ChatPanel({ matchId, messages, status, onSent, open }: ChatPanel
 
   return (
     <section aria-labelledby={`${id}-heading`} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-baseline justify-between px-4 pt-3 pb-2">
+      <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-border pr-2 pl-4">
         <h2 id={`${id}-heading`} className="text-caption font-semibold tracking-[0.06em] text-ink-2 uppercase">
           Fan chat
         </h2>
-        {status === 'reconnecting' && (
-          <p role="status" className="text-xs text-ink-3">
-            Reconnecting…
-          </p>
-        )}
+        <div className="flex items-center gap-2">
+          {status === 'reconnecting' && (
+            <p role="status" className="text-xs text-ink-3">
+              Reconnecting…
+            </p>
+          )}
+          {onCollapse && (
+            <Button variant="ghost" size="icon-sm" aria-label="Hide chat" aria-expanded="true" onClick={onCollapse}>
+              <PanelRightClose />
+            </Button>
+          )}
+        </div>
       </div>
 
       {status === 'connecting' && messages.length === 0 ? (
-        <p role="status" className="flex-1 px-4 py-10 text-center text-ink-3">
-          Loading the chat…
-        </p>
+        <ChatSkeleton />
       ) : messages.length === 0 ? (
         <p className="flex-1 px-4 py-10 text-center text-ink-3">No messages yet. Say something about the match.</p>
       ) : (
@@ -108,12 +141,12 @@ export function ChatPanel({ matchId, messages, status, onSent, open }: ChatPanel
             const el = e.currentTarget
             stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40
           }}
-          className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-3"
+          className="flex flex-1 flex-col gap-2.5 overflow-y-auto px-4 pt-3 pb-3"
         >
           {messages.map((m) => {
             const mine = m.userId === myId
             return (
-              <li key={m.id} className="flex flex-col gap-0.5">
+              <li key={m.id} className="flex animate-rise-in flex-col gap-0.5">
                 <p className="flex items-baseline gap-2 text-xs">
                   <span className={mine ? 'font-semibold text-sightscreen' : 'font-medium text-ink-2'}>{mine ? 'You' : m.name}</span>
                   <time dateTime={m.createdAt} className="text-ink-3 tabular-nums">

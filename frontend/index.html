@@ -7,6 +7,15 @@
     <meta name="theme-color" content="#0A0E0D" />
     <meta name="description" content="Live cricket: ball-by-ball score, over predictions, fan chat and Ask the match." />
     <title>Krikbuzz Live</title>
+    <!-- Theme before the first paint (same rule as src/lib/theme.ts): the saved choice, else the system setting. -->
+    <script>
+      try {
+        var saved = localStorage.getItem('krikbuzz.theme')
+        var theme = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        document.documentElement.dataset.theme = theme
+        if (theme === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F4F6F3')
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

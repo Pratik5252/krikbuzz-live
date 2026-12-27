@@ -20,7 +20,9 @@ function DialogContent({ className, children, ...props }: React.ComponentProps<t
         className={cn(
           'fixed inset-x-0 bottom-0 z-50 flex max-h-[90dvh] flex-col rounded-t-[14px] border-t border-border bg-popover text-sm text-popover-foreground outline-none',
           'lg:inset-x-auto lg:top-1/2 lg:bottom-auto lg:left-1/2 lg:max-h-[85dvh] lg:w-full lg:max-w-2xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[14px] lg:border',
-          'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0',
+          // Mobile: the sheet slides up from the bottom edge. Desktop: the popup settles in from 95 %.
+          'duration-200 ease-broadcast data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-bottom data-[state=closed]:duration-150',
+          'lg:data-[state=open]:slide-in-from-bottom-2 lg:data-[state=open]:zoom-in-95 lg:data-[state=closed]:slide-out-to-bottom-0 lg:data-[state=closed]:zoom-out-95',
           className,
         )}
         {...props}

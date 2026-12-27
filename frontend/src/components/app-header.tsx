@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
+import { ThemeToggle } from '@/components/theme-toggle'
 import { Button } from '@/components/ui/button'
 import { logOut, useAuth } from '@/modules/auth/auth-store'
 
@@ -56,6 +57,7 @@ export function AppHeader() {
             </Button>
           </>
         )}
+        <ThemeToggle />
       </div>
     </header>
   )

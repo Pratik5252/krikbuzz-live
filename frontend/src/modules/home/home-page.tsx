@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { AppHeader } from '@/components/app-header'
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/modules/auth/auth-store'
 import { matchesQuery } from '@/modules/match/live-match'
 import { CardSkeleton, FinishedMatchCard, LiveMatchCard } from './match-card'
 
@@ -36,7 +35,6 @@ function useGrowOnScroll(total: number) {
 }
 
 export function HomePage() {
-  const auth = useAuth()
   const matches = useQuery(matchesQuery())
   const live = matches.data?.filter((m) => m.status !== 'COMPLETED') ?? []
   const finished = matches.data?.filter((m) => m.status === 'COMPLETED') ?? []
@@ -46,11 +44,6 @@ export function HomePage() {
     <div className="flex min-h-dvh flex-col">
       <AppHeader />
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-6 px-4 pt-4 pb-16 lg:px-6 lg:pt-6">
-        {auth.status === 'signed-out' && (
-          <p className="text-sm text-ink-2">
-            Scores are open to everyone. Sign in to follow a match ball by ball, call each over and chat with other fans.
-          </p>
-        )}
 
         {matches.isPending ? (
           <div role="status" aria-label="Loading matches" className="flex flex-col gap-6">
@@ -77,8 +70,8 @@ export function HomePage() {
                   On now
                 </h2>
                 <ul className="flex flex-col gap-3">
-                  {live.map((m) => (
-                    <li key={m.id}>
+                  {live.map((m, i) => (
+                    <li key={m.id} className="animate-rise-in" style={{ animationDelay: `${Math.min(i, 5) * 40}ms` }}>
                       <LiveMatchCard match={m} />
                     </li>
                   ))}
@@ -91,8 +84,8 @@ export function HomePage() {
                   Earlier matches
                 </h2>
                 <ul className="grid gap-3 sm:grid-cols-2">
-                  {finished.slice(0, shown).map((m) => (
-                    <FinishedMatchCard key={m.id} match={m} />
+                  {finished.slice(0, shown).map((m, i) => (
+                    <FinishedMatchCard key={m.id} match={m} index={i + live.length} />
                   ))}
                 </ul>
                 {/* More cards are added when this comes into view. */}

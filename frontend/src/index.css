@@ -30,6 +30,35 @@
     --animate-ball-in: ball-in 200ms var(--ease-broadcast) both;
     --animate-chip-in: chip-in 200ms var(--ease-broadcast) both;
     --animate-live-pulse: live-pulse 2.4s ease-in-out infinite;
+    /* Entrances hold their first frame only until they start ("backwards"),
+       so press feedback and hover transforms still work afterwards. */
+    --animate-view-in: view-in 180ms var(--ease-broadcast) backwards;
+    --animate-rise-in: rise-in 220ms var(--ease-broadcast) backwards;
+    --animate-pop-in: pop-in 160ms var(--ease-broadcast) backwards;
+    --animate-score-tick: score-tick 240ms var(--ease-broadcast) backwards;
+    --animate-wicket-flash: wicket-flash 600ms ease-out both;
+}
+
+@keyframes view-in {
+    from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes rise-in {
+    from { opacity: 0; transform: translateY(8px); }
+}
+
+@keyframes pop-in {
+    from { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes score-tick {
+    from { opacity: 0.35; }
+}
+
+@keyframes wicket-flash {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    100% { opacity: 0; }
 }
 
 @keyframes ball-in {
@@ -186,6 +215,43 @@
     --sidebar-ring: var(--floodlight);
 
     color-scheme: dark;
+}
+
+/*
+ * Light: the ground by day. Sightscreen-white surfaces, near-black ink, and
+ * the ball colours darkened so chips keep their contrast on white. Floodlight
+ * yellow stays as a fill (the primary button, with dark ink on it); as text,
+ * the live dot and focus rings it turns dark amber, because yellow on white
+ * fails contrast. Chosen in the header; see src/lib/theme.ts.
+ */
+:root[data-theme='light'] {
+    --night: #F4F6F3;        /* page */
+    --stand: #FFFFFF;        /* cards and panels */
+    --stand-raised: #EBEFEB; /* hover, selected rows, the scorebug */
+    --stand-high: #E1E7E2;   /* popovers, skeletons */
+    --rule: rgb(10 14 13 / 0.10);
+    --rule-strong: rgb(10 14 13 / 0.18);
+    --sightscreen: #0A0E0D;  /* primary text and the score */
+    --ink-2: #46524C;
+    --ink-3: #5F6B65;
+    --ink-4: #98A39D;
+    --field: #FFFFFF;        /* inputs: white on the tinted page */
+    --scrim: rgb(10 14 13 / 0.45);
+
+    --ball-four: #2F6FE0;
+    --ball-six: #7C4DDB;
+    --ball-wicket: #C4262E;
+    --ball-extra: #8A7440;
+    --call-hit: #1F8F55;
+    --call-near: #8A7440;
+    --live: #946B00;
+    --live-foreground: #FFFFFF;
+
+    --popover: var(--stand);
+    --ring: #946B00;
+    --sidebar-ring: #946B00;
+
+    color-scheme: light;
 }
 
 /* Light: sign-in and long-form sheets. Floodlight yellow fails contrast on

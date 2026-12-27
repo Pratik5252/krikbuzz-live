@@ -1,3 +1,4 @@
+import { Skeleton } from '@/components/ui/skeleton'
 import { BallChip, OverStrip } from './over-strip'
 import { ballSpoken, type Ball } from './live-match'
 
@@ -87,6 +88,32 @@ function BallRow({ ball, fresh }: { ball: Ball; fresh: boolean }) {
         )}
       </div>
     </li>
+  )
+}
+
+/** Widths of the commentary lines in the loading rows, so they read as text, not bars. */
+const SKELETON_LINES = ['w-4/5', 'w-3/5', 'w-11/12', 'w-2/3', 'w-3/4', 'w-1/2']
+
+/** The feed while its balls load: rows in the shape of ball rows. */
+export function BallFeedSkeleton() {
+  return (
+    <div>
+      <span role="status" className="sr-only">
+        Loading the balls…
+      </span>
+      <ul aria-hidden="true" className="flex flex-col">
+        {SKELETON_LINES.map((width, i) => (
+          <li key={i} className="grid grid-cols-[2.25rem_auto_1fr] items-start gap-x-3 border-b border-border px-4 py-3">
+            <Skeleton className="mt-1 h-3 w-7" />
+            <Skeleton className="size-6.5 rounded-full" />
+            <div className="flex flex-col gap-1.5 pt-0.5">
+              <Skeleton className={`h-3.5 ${width}`} />
+              <Skeleton className="h-3 w-32" />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
