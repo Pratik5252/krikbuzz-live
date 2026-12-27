@@ -29,6 +29,8 @@ type RecognitionConstructor = new () => Recognition
 
 function recognitionConstructor(): RecognitionConstructor | null {
   if (typeof window === 'undefined') return null
+  // Brave has the API but no speech service behind it: every attempt fails with `network`.
+  if ('brave' in navigator) return null
   const w = window as unknown as { SpeechRecognition?: RecognitionConstructor; webkitSpeechRecognition?: RecognitionConstructor }
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
@@ -44,7 +46,10 @@ function speechError(code: string): string {
     case 'audio-capture':
       return 'No microphone found.'
     case 'network':
-      return 'Voice needs a connection. Type your question instead.'
+      // Online but no speech service: browsers built on Chromium without Google's (Opera, Vivaldi and others).
+      return navigator.onLine
+        ? 'Voice doesn’t work in this browser. Type your question, or use Chrome, Edge or Safari.'
+        : 'Voice needs a connection. Type your question instead.'
     default:
       return 'Voice stopped. Tap the microphone and try again.'
   }
@@ -62,6 +67,8 @@ interface SpeechInputOptions {
 export function useSpeechInput({ onText }: SpeechInputOptions) {
   const [listening, setListening] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Set when the browser has the API but no service answers it, so the button goes away.
+  const [broken, setBroken] = useState(false)
   const recognition = useRef<Recognition | null>(null)
   // The latest callback, so a recognition started earlier calls the current one.
   const onTextRef = useRef(onText)
@@ -93,7 +100,9 @@ export function useSpeechInput({ onText }: SpeechInputOptions) {
     }
     rec.onerror = (event) => {
       // `aborted` is our own stop; nothing to tell the fan.
-      if (event.error !== 'aborted') setError(speechError(event.error))
+      if (event.error === 'aborted') return
+      setError(speechError(event.error))
+      if (event.error === 'network' && navigator.onLine) setBroken(true)
     }
     rec.onend = () => {
       recognition.current = null
@@ -109,7 +118,7 @@ export function useSpeechInput({ onText }: SpeechInputOptions) {
     recognition.current?.stop()
   }
 
-  return { supported: Ctor !== null, listening, error, start, stop, clearError: () => setError(null) }
+  return { supported: Ctor !== null && !broken, listening, error, start, stop, clearError: () => setError(null) }
 }
 
 /** Reads `text` aloud in the same voice language, if the browser can speak. */

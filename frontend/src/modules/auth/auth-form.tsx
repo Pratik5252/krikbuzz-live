@@ -13,30 +13,58 @@ type Field = 'name' | 'email' | 'password'
 type FieldErrors = Partial<Record<Field, string>>
 
 const MIN_PASSWORD = 8 // matches SignupDto
+/** Longest value the backend accepts for each field (SignupDto, LoginDto). */
+const MAX_LENGTH: Record<Field, number> = { name: 100, email: 254, password: 128 }
+/** An address with a dot in the domain and at least two letters after it, as the backend's email check needs. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
-const FIELD_MESSAGES: Record<Field, string> = {
-  name: 'Enter your name.',
-  email: 'Enter an email address like name@example.com.',
-  password: `Use at least ${MIN_PASSWORD} characters.`,
+/** What to fix when a field is empty or malformed; the password rule differs by mode. */
+function invalidMessage(mode: AuthMode, field: Field): string {
+  switch (field) {
+    case 'name':
+      return 'Enter your name.'
+    case 'email':
+      return 'Enter an email address like name@example.com.'
+    case 'password':
+      return mode === 'signup' ? `Use at least ${MIN_PASSWORD} characters.` : 'Enter your password.'
+  }
+}
+
+function tooLongMessage(field: Field): string {
+  return field === 'email'
+    ? `Use an email address of at most ${MAX_LENGTH.email} characters.`
+    : `Use at most ${MAX_LENGTH[field]} characters.`
 }
 
 /** Checks the form before it is sent, with the same rules as the backend DTOs. */
 function validate(mode: AuthMode, values: Record<Field, string>): FieldErrors {
   const errors: FieldErrors = {}
-  if (mode === 'signup' && !values.name.trim()) errors.name = FIELD_MESSAGES.name
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = FIELD_MESSAGES.email
-  if (mode === 'signup' ? values.password.length < MIN_PASSWORD : !values.password) {
-    errors.password = mode === 'signup' ? FIELD_MESSAGES.password : 'Enter your password.'
+  const name = values.name.trim()
+  const email = values.email.trim()
+  if (mode === 'signup') {
+    if (!name) errors.name = invalidMessage(mode, 'name')
+    else if (name.length > MAX_LENGTH.name) errors.name = tooLongMessage('name')
+  }
+  if (email.length > MAX_LENGTH.email) errors.email = tooLongMessage('email')
+  else if (!EMAIL.test(email)) errors.email = invalidMessage(mode, 'email')
+  if (values.password.length > MAX_LENGTH.password) errors.password = tooLongMessage('password')
+  else if (mode === 'signup' ? values.password.length < MIN_PASSWORD : !values.password) {
+    errors.password = invalidMessage(mode, 'password')
   }
   return errors
 }
 
-/** Turns the backend's 400 messages ("email must be an email") into per-field copy. */
-function fieldErrorsFrom(error: ApiError): FieldErrors {
+/**
+ * Turns the backend's 400 details ("email must be an email", "password must be
+ * shorter than or equal to 128 characters") into per-field copy. Details that
+ * name no field of this form are left out; the caller then shows a form error.
+ */
+function fieldErrorsFrom(mode: AuthMode, error: ApiError): FieldErrors {
   const errors: FieldErrors = {}
   for (const detail of error.details) {
-    const field = detail.split(' ')[0] as Field
-    if (field in FIELD_MESSAGES) errors[field] = FIELD_MESSAGES[field]
+    const field = detail.split(' ')[0]
+    if (field !== 'name' && field !== 'email' && field !== 'password') continue
+    errors[field] = detail.includes('shorter than') ? tooLongMessage(field) : invalidMessage(mode, field)
   }
   return errors
 }
@@ -72,8 +100,12 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
       switch (error.status) {
         case 0:
           return setFormError('Can’t reach Krikbuzz. Check your connection and try again.')
-        case 400:
-          return showFieldErrors(fieldErrorsFrom(error))
+        case 400: {
+          const errors = fieldErrorsFrom(mode, error)
+          if (Object.keys(errors).length > 0) return showFieldErrors(errors)
+          // Rejected for something the fields can't show, so say it rather than nothing.
+          return setFormError('Something in the form wasn’t accepted. Check it and try again.')
+        }
         case 401:
           return setFormError('Email or password is wrong.')
         case 409:
@@ -97,6 +129,12 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
     setFieldErrors(errors)
     const first = (['name', 'email', 'password'] as const).find((f) => errors[f])
     if (first) formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus()
+  }
+
+  /** Clears a field's error, and a sign-in failure, as soon as the fan edits the field. */
+  function clearError(field: Field): void {
+    if (fieldErrors[field]) setFieldErrors(({ [field]: _gone, ...rest }) => rest)
+    if (formError) setFormError(null)
   }
 
   function switchMode(next: AuthMode): void {
@@ -132,6 +170,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
             id={`${id}-name`}
             name="name"
             autoComplete="name"
+            onChange={() => clearError('name')}
             aria-invalid={fieldErrors.name ? true : undefined}
             aria-describedby={describedBy('name')}
           />
@@ -145,6 +184,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
           id={`${id}-email`}
           name="email"
           defaultValue={defaultEmail}
+          onChange={() => clearError('email')}
           type="email"
           inputMode="email"
           autoComplete="email"
@@ -163,6 +203,7 @@ export function AuthForm({ mode, onModeChange, onSuccess, defaultEmail }: AuthFo
             id={`${id}-password`}
             name="password"
             type={showPassword ? 'text' : 'password'}
+            onChange={() => clearError('password')}
             autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             className="pr-11"
             aria-invalid={fieldErrors.password ? true : undefined}

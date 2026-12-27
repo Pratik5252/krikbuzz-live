@@ -162,7 +162,7 @@ A fan's question is answered from the match's stored data, never from the model'
 2. The scorecard and the question go to the model, which is told to answer only from the scorecard and otherwise reply "The match data doesn't cover that."
 3. Every number in the answer, in digits or words, must appear in the scorecard. An answer with any other number is replaced by that refusal.
 
-Fans can also ask aloud with the microphone button, using the browser's own speech recognition (Chrome, Edge and Safari; the button is hidden in browsers without it). The words fill the box as they are heard, the question is sent when the fan stops speaking, and the answer is read out. In Chrome the audio goes to Google's speech service; no audio reaches this backend.
+Fans can also ask aloud with the microphone button, using the browser's own speech recognition (Chrome, Edge and Safari; the button is hidden in Firefox and Brave, which have no speech service). The words fill the box as they are heard, the question is sent when the fan stops speaking, and the answer is read out. In Chrome the audio goes to Google's speech service; no audio reaches this backend.
 
 No vector database: a whole match fits in one prompt. Answers are cached per match, last ball and question, so the same question between two balls costs one request.
 
