@@ -1,8 +1,12 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, Res } from '@nestjs/common';
 import { Public } from '@nestjs/authentication';
+import type { Response } from 'express';
 import { BallsQueryDto } from '../dto/balls-query.dto.js';
 import { MatchesService } from '../services/matches.service.js';
 import type { BallEvent, MatchDetailResponse, MatchSummary } from '../types/match.types.js';
+
+/** How long a browser may reuse a finished match read by id without asking again. */
+const FINISHED_MAX_AGE_S = 24 * 60 * 60;
 
 /**
  * Public match reads: anyone may watch without an account. `:id` is a
@@ -19,11 +23,20 @@ export class MatchesController {
     return { matches: await this.matches.list() };
   }
 
-  /** The match and its scoreboard. 404 for an unknown id. */
+  /**
+   * The match and its scoreboard. 404 for an unknown id. A finished match
+   * read by its id never changes, so browsers may keep it: a reload then
+   * costs no request. A slug can point at a newer match later, so a read by
+   * slug is never cached.
+   */
   @Public()
   @Get(':id')
-  detail(@Param('id') id: string): Promise<MatchDetailResponse> {
-    return this.matches.detail(id);
+  async detail(@Param('id') id: string, @Res({ passthrough: true }) res: Response): Promise<MatchDetailResponse> {
+    const detail = await this.matches.detail(id);
+    if (detail.match.status === 'COMPLETED' && detail.match.id === id) {
+      res.setHeader('Cache-Control', `public, max-age=${FINISHED_MAX_AGE_S}, immutable`);
+    }
+    return detail;
   }
 
   /** Every ball after `since`, in seq order. 400 for a bad `since`. */

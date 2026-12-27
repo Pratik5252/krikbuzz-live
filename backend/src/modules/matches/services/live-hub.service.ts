@@ -12,15 +12,34 @@ import { MatchEventsService } from './match-events.service.js';
 /** The part of a `ws` socket the hub uses, so tests can pass a fake. */
 export type LiveSocket = RoomSocket;
 
+/** A frame held back while its socket replays. */
+type Queued =
+  | { kind: 'ball'; seq: number; data: string }
+  | { kind: 'commentary'; data: string };
+
 /** One connected fan. */
 interface Subscriber {
   socket: LiveSocket;
   room: string;
-  /** Replaying: live balls wait in `buffer` until the history is sent. */
+  /** Replaying: live frames wait in `buffer` until the history is sent. */
   mode: 'replaying' | 'live';
-  buffer: { seq: number; data: string }[];
+  buffer: Queued[];
   /** The highest seq sent, so nothing is sent twice. */
   lastSeq: number;
+  /** The `since` the socket connected with. */
+  since: number;
+  /** Set once the socket asks for commentary frames; it keeps them after its token expires. */
+  commentary: boolean;
+  /** Until when (epoch ms) a signed-in fan counts as watching on this socket; 0 for none. */
+  watcherUntil: number;
+}
+
+/** What `optIn` reports, so the caller can send the line of the ball the socket reconnected at. */
+export interface OptIn {
+  /** True the first time this socket opts in, false when it renews with a fresh token. */
+  first: boolean;
+  room: string;
+  since: number;
 }
 
 /** `id:<uuid>` for a match, `slug:<slug>` for an alias such as `demo` that follows the loop. */
@@ -29,7 +48,8 @@ export function roomFor(matchIdOrSlug: string, isId: boolean): string {
 }
 
 /**
- * Fan-out: match rooms of open sockets, and reconnect replay. A
+ * Fan-out: match rooms of open sockets, reconnect replay, and the AI lines
+ * sent to sockets that asked for them. A
  * socket joins its room before the history is read, so a ball that arrives
  * during the read waits in its buffer; after the history the buffer is
  * flushed, skipping anything already sent. Every ball reaches the socket once,
@@ -46,13 +66,18 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     this.subscription = this.bus.events.subscribe((event) => {
-      if (event.kind !== 'ball') return;
-      const data = JSON.stringify(event.event);
-      this.publish(
-        [roomFor(event.matchId, true), roomFor(event.slug, false)],
-        event.event.seq,
-        data,
-      );
+      if (event.kind === 'ball') {
+        this.publish(
+          [roomFor(event.matchId, true), roomFor(event.slug, false)],
+          event.event.seq,
+          JSON.stringify(event.event),
+        );
+      } else if (event.kind === 'commentary') {
+        this.publishCommentary(
+          [roomFor(event.frame.matchId, true), roomFor(event.slug, false)],
+          JSON.stringify(event.frame),
+        );
+      }
     });
   }
 
@@ -68,6 +93,9 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
       mode: 'replaying',
       buffer: [],
       lastSeq: since,
+      since,
+      commentary: false,
+      watcherUntil: 0,
     };
     let members = this.rooms.get(room);
     if (!members) this.rooms.set(room, (members = new Set()));
@@ -81,10 +109,42 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
     if (!subscriber) return; // closed while the history was read
     for (const ball of history)
       this.deliver(subscriber, ball.seq, JSON.stringify(ball));
-    for (const queued of subscriber.buffer)
-      this.deliver(subscriber, queued.seq, queued.data);
+    for (const queued of subscriber.buffer) {
+      if (queued.kind === 'ball')
+        this.deliver(subscriber, queued.seq, queued.data);
+      else this.sendFrame(subscriber, queued.data);
+    }
     subscriber.buffer = [];
     subscriber.mode = 'live';
+  }
+
+  /**
+   * Marks the socket as a signed-in fan watching until `expiresAt` (epoch ms)
+   * and starts sending it commentary frames. Null for a socket that has left.
+   */
+  optIn(socket: LiveSocket, expiresAt: number): OptIn | null {
+    const subscriber = this.bySocket.get(socket);
+    if (!subscriber) return null;
+    const first = !subscriber.commentary;
+    subscriber.commentary = true;
+    subscriber.watcherUntil = Math.max(subscriber.watcherUntil, expiresAt);
+    return { first, room: subscriber.room, since: subscriber.since };
+  }
+
+  /** True while at least one signed-in fan watches the match, by its id room or its slug room. */
+  hasWatcher(matchId: string, slug: string): boolean {
+    const now = Date.now();
+    for (const room of [roomFor(matchId, true), roomFor(slug, false)]) {
+      for (const subscriber of this.rooms.get(room) ?? [])
+        if (subscriber.watcherUntil > now) return true;
+    }
+    return false;
+  }
+
+  /** Sends one commentary frame to one opted-in socket; held while it replays. */
+  sendCommentary(socket: LiveSocket, data: string): void {
+    const subscriber = this.bySocket.get(socket);
+    if (subscriber?.commentary) this.queueOrSend(subscriber, data);
   }
 
   leave(socket: LiveSocket): void {
@@ -103,9 +163,20 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
       if (!members) continue;
       for (const subscriber of members) {
         if (subscriber.mode === 'replaying')
-          subscriber.buffer.push({ seq, data });
+          subscriber.buffer.push({ kind: 'ball', seq, data });
         else this.deliver(subscriber, seq, data);
       }
+    }
+  }
+
+  /**
+   * Sends a commentary frame to every opted-in socket in the given rooms. Not
+   * deduplicated by seq: it is not part of the ball stream.
+   */
+  publishCommentary(rooms: readonly string[], data: string): void {
+    for (const room of rooms) {
+      for (const subscriber of this.rooms.get(room) ?? [])
+        if (subscriber.commentary) this.queueOrSend(subscriber, data);
     }
   }
 
@@ -120,5 +191,16 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
     if (sendOrDrop(subscriber.socket, data, this.logger))
       subscriber.lastSeq = seq;
     else this.leave(subscriber.socket);
+  }
+
+  private queueOrSend(subscriber: Subscriber, data: string): void {
+    if (subscriber.mode === 'replaying')
+      subscriber.buffer.push({ kind: 'commentary', data });
+    else this.sendFrame(subscriber, data);
+  }
+
+  private sendFrame(subscriber: Subscriber, data: string): void {
+    if (!sendOrDrop(subscriber.socket, data, this.logger))
+      this.leave(subscriber.socket);
   }
 }

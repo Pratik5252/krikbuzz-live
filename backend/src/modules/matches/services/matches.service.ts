@@ -147,6 +147,32 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
     return [...after(earlier, since), ...balls];
   }
 
+  /**
+   * One stored ball by seq, read the way replay reads: the match's memory
+   * first, the database on a miss. Null when the match has no such ball.
+   */
+  async ballAt(idOrSlug: string, seq: number): Promise<BallEvent | null> {
+    return findBall((await this.view(idOrSlug)).events, seq);
+  }
+
+  /**
+   * Stores a ball's AI line in the database, then on the cached copy of the
+   * ball, so replay from memory carries it too. False when the ball already
+   * had a line and nothing was written.
+   */
+  async setCommentary(
+    matchId: string,
+    seq: number,
+    line: string,
+  ): Promise<boolean> {
+    if (!(await this.repository.setCommentary(matchId, seq, line)))
+      return false;
+    const view = this.simulator.liveView(matchId) ?? this.finished.get(matchId);
+    const ball = view ? findBall(view.events, seq) : null;
+    if (ball) ball.commentary = line;
+    return true;
+  }
+
   /** Loads a match from the database once, however many callers ask at the same moment. */
   private load(
     id: string,
@@ -228,4 +254,14 @@ export function after(
     else hi = mid;
   }
   return events.slice(lo);
+}
+
+/** The ball with this seq, searched from the newest end, where lines are written. */
+function findBall(events: readonly BallEvent[], seq: number): BallEvent | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const ball = events[i]!;
+    if (ball.seq === seq) return ball;
+    if (ball.seq < seq) return null;
+  }
+  return null;
 }

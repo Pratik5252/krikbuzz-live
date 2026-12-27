@@ -7,11 +7,13 @@ import { oversText, scorebugOf } from '../engine/snapshot.js';
 import type { BallFacts, MatchState, WicketType } from '../engine/types.js';
 import type { BallEvent, PlayerRef } from '../types/match.types.js';
 
-/** The stored facts the engine does not know: the row's seq and time. */
+/** The stored facts the engine does not know: the row's seq, time and AI line. */
 export interface StoredBall {
   seq: number;
   matchId: string;
   createdAt: Date;
+  /** Null for a ball just bowled, or one no AI line was written for. */
+  commentary: string | null;
 }
 
 /** Builds the event for a ball the state has just applied. */
@@ -40,6 +42,7 @@ export function toBallEvent(state: MatchState, facts: BallFacts, stored: StoredB
     freeHit: facts.wasFreeHit,
     label: facts.label,
     text: '',
+    commentary: stored.commentary,
     score: { runs: facts.scoreAfter.runs, wickets: facts.scoreAfter.wickets, overs: oversText(facts.scoreAfter.legalBalls) },
     scorebug: scorebugOf(state, facts.inningsNumber),
     overComplete: done.overComplete,

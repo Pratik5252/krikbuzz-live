@@ -35,6 +35,8 @@ export interface BallRow {
   isValidDelivery: boolean;
   wicketType: WicketType | null;
   dismissedPlayerId: string | null;
+  /** The AI line, null until one is written. */
+  commentary: string | null;
   createdAt: Date;
 }
 
@@ -80,6 +82,8 @@ export interface BallEvent {
   label: string;
   /** A plain line built from the ball data alone, e.g. "11.3 Bumrah to Head, FOUR". */
   text: string;
+  /** The AI line for this ball, written once after the ball is sent; null when there is none. */
+  commentary: string | null;
   score: { runs: number; wickets: number; overs: string };
   /** Batters, bowler, partnership and rates after this ball, for its innings. */
   scorebug: Scorebug;
@@ -134,7 +138,20 @@ export interface MatchDetailResponse {
   lastSeq: number;
 }
 
+/**
+ * The frame that carries a ball's AI line on `/ws`. It names its ball with
+ * `ballSeq`, never `seq`, so nothing that follows the ball stream by `seq`
+ * takes it for a ball.
+ */
+export interface CommentaryFrame {
+  type: 'commentary';
+  matchId: string;
+  ballSeq: number;
+  text: string;
+}
+
 /** What the simulator publishes inside the process, for the WebSocket hub and the read cache. */
 export type LiveEvent =
   | { kind: 'ball'; matchId: string; slug: string; event: BallEvent }
-  | { kind: 'completed'; view: MatchView };
+  | { kind: 'completed'; view: MatchView }
+  | { kind: 'commentary'; slug: string; frame: CommentaryFrame };

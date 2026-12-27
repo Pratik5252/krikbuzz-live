@@ -18,6 +18,6 @@ import { TeamsService } from './services/teams.service.js';
 @Module({
   controllers: [MatchesController, SimulationController, TeamsController],
   providers: [MatchesRepository, TeamsService, MatchEventsService, SimulatorService, MatchesService, LiveHubService, LiveGateway],
-  exports: [MatchesService, MatchEventsService],
+  exports: [MatchesService, MatchEventsService, LiveHubService],
 })
 export class MatchesModule {}

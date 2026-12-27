@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
-import { PasswordHasher } from '@nestjs/authentication';
+import { PasswordHasher, TokenService } from '@nestjs/authentication';
 import { WsAdapter } from '@nestjs/platform-ws';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -13,12 +13,16 @@ import type { App } from 'supertest/types.js';
 import { AppModule } from '../src/app.module.js';
 import { MatchesRepository } from '../src/modules/matches/matches.repository.js';
 import { SimulatorService } from '../src/modules/matches/services/simulator.service.js';
+import { MatchesService } from '../src/modules/matches/services/matches.service.js';
+import { UsersRepository } from '../src/modules/users/users.repository.js';
 import { REDIS, type RedisClient } from '../src/core/redis/redis.constants.js';
 import { chatKey } from '../src/modules/chat/services/redis-chat.store.js';
 
 // Needs the local Postgres from docker-compose and JWT_SECRET in backend/.env.
 // The simulator stays off so the tests never bowl into the dev database.
 process.env['SIMULATOR_ENABLED'] = 'false';
+// Never call the AI provider from tests, even with a key in .env.
+process.env['COMMENTARY_ENABLED'] = 'false';
 
 // One app for the whole file: the Prisma client is a process-wide singleton,
 // and closing an app closes it.
@@ -269,6 +273,80 @@ describe('Live feed (e2e)', () => {
       stored.map((b) => b.seq),
     );
     expect(replay.at(-1)!.seq).toBeGreaterThan(stored.at(-1)!.seq);
+  });
+
+  it('sends the line of the since ball only to a socket that opts in with a valid token', async () => {
+    const { lastSeq } = (
+      await request(app.getHttpServer())
+        .get(`/api/matches/${matchId}`)
+        .expect(200)
+    ).body as { lastSeq: number };
+    expect(lastSeq).toBeGreaterThan(0);
+    await app
+      .get(MatchesService)
+      .setCommentary(matchId, lastSeq, 'Stored AI line.');
+    const balls = (
+      await request(app.getHttpServer())
+        .get(`/api/matches/${matchId}/balls?since=${lastSeq - 1}`)
+        .expect(200)
+    ).body.balls as { seq: number; commentary: string | null }[];
+    expect(balls[0]).toMatchObject({
+      seq: lastSeq,
+      commentary: 'Stored AI line.',
+    });
+
+    const user = await app
+      .get(UsersRepository)
+      .createFan(
+        'Watcher',
+        `watcher-${Date.now()}@example.com`,
+        'not-a-real-hash',
+      );
+    const { accessToken } = await app.get(TokenService).issue(user.id);
+
+    /** Opens a socket at `since=lastSeq`, sends `optIn`, collects frames for 1.5 s. */
+    const framesAfter = (optIn: object | null) =>
+      new Promise<
+        { type: string; seq?: number; ballSeq?: number; text?: string }[]
+      >((resolve, reject) => {
+        const socket = new WebSocket(
+          `ws://localhost:${port}/ws?matchId=${matchId}&since=${lastSeq}`,
+        );
+        const got: {
+          type: string;
+          seq?: number;
+          ballSeq?: number;
+          text?: string;
+        }[] = [];
+        socket.on('open', () => optIn && socket.send(JSON.stringify(optIn)));
+        socket.on('message', (data) => got.push(JSON.parse(String(data))));
+        socket.on('error', reject);
+        setTimeout(() => {
+          socket.close();
+          resolve(got);
+        }, 1500);
+      });
+
+    const [signedIn, badToken, plain] = await Promise.all([
+      framesAfter({ type: 'commentary', token: accessToken }),
+      framesAfter({ type: 'commentary', token: 'not-a-token' }),
+      framesAfter(null),
+    ]);
+    expect(signedIn).toContainEqual({
+      type: 'commentary',
+      matchId,
+      ballSeq: lastSeq,
+      text: 'Stored AI line.',
+    });
+    for (const frames of [badToken, plain]) {
+      expect(frames.every((f) => f.type === 'ball')).toBe(true);
+      expect(frames.length).toBeGreaterThan(0); // the ball stream carries on
+    }
+    // Balls on the opted-in socket still come in increasing seq, after since.
+    const seqs = signedIn.filter((f) => f.type === 'ball').map((f) => f.seq!);
+    expect(
+      seqs.every((seq, i) => seq > lastSeq && (i === 0 || seq > seqs[i - 1]!)),
+    ).toBe(true);
   });
 
   it('reaches 50 fans with each ball within 1 s', async () => {

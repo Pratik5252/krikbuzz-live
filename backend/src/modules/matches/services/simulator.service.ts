@@ -288,7 +288,7 @@ export class SimulatorService implements OnApplicationBootstrap, OnApplicationSh
       runner.inningsIds.set(ball.inningsNumber, saved.inningsId);
       runner.openOverId = events.overCompleted ? null : saved.overId;
       runner.failures = 0;
-      const event = toBallEvent(draft, ball, { seq: saved.seq, matchId: runner.row.id, createdAt: saved.createdAt }, {
+      const event = toBallEvent(draft, ball, { seq: saved.seq, matchId: runner.row.id, createdAt: saved.createdAt, commentary: null }, {
         overComplete: Boolean(events.overCompleted),
         inningsComplete: Boolean(events.inningsCompleted),
       });

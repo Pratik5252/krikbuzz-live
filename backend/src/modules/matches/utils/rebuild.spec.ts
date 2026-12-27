@@ -50,6 +50,7 @@ function store(steps: StepResult[], battingFirst = 'IND'): MatchHistory {
       isValidDelivery: ball.isValidDelivery,
       wicketType: ball.delivery.wicketType,
       dismissedPlayerId: ball.dismissedPlayerId,
+      commentary: seq % 5 === 0 ? `AI line ${seq}` : null,
       createdAt: new Date('2026-12-26T10:00:00Z'),
     });
   }
@@ -89,6 +90,15 @@ describe('rebuildMatch', () => {
     expect(lastOfFirst.inningsComplete).toBe(true);
     expect(lastOfFirst.scorebug.target).toBeNull();
     expect(lastOfFirst.scorebug.runRate).toBeGreaterThan(0);
+  });
+
+  it('keeps each stored AI line on its own ball, and null where none was written', () => {
+    const live = createMatchState({ format: 'T20', teams: testTeams(), tossWinnerId: 'IND', battingFirstId: 'IND' });
+    const history = store(playToEnd(live, createRng(5)).slice(0, 30));
+    const rebuilt = rebuildMatch(row('LIVE'), testTeams(), history);
+    expect(rebuilt.events.map((e) => e.commentary)).toEqual(history.balls.map((b) => b.commentary));
+    expect(rebuilt.events.some((e) => e.commentary !== null)).toBe(true);
+    expect(rebuilt.events.some((e) => e.commentary === null)).toBe(true);
   });
 
   it('rebuilds a live match mid-over, ready for the next ball', () => {

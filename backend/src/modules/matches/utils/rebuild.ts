@@ -52,7 +52,7 @@ export function rebuildMatch(row: MatchRow, teams: [TeamInfo, TeamInfo], history
     const { ball: facts, events: happened } = applyDelivery(state, deliveryOf(ball));
     if (happened.overCompleted) openOverId = null;
     events.push(
-      toBallEvent(state, facts, { seq: ball.seq, matchId: row.id, createdAt: ball.createdAt }, {
+      toBallEvent(state, facts, { seq: ball.seq, matchId: row.id, createdAt: ball.createdAt, commentary: ball.commentary }, {
         overComplete: Boolean(happened.overCompleted),
         inningsComplete: Boolean(happened.inningsCompleted),
       }),

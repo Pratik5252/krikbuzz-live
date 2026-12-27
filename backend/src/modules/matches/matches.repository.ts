@@ -193,6 +193,20 @@ export class MatchesRepository {
     });
   }
 
+  /**
+   * Stores a ball's AI line. Only a ball with no line yet is written, so a
+   * line is never replaced. Returns false when nothing was written.
+   */
+  async setCommentary(matchId: string, seq: number, line: string): Promise<boolean> {
+    const plan = this.db.raw.sql`
+      UPDATE ball_records SET commentary = ${line}::text
+      WHERE seq = ${seq}::int4 AND match_id = ${matchId}::uuid AND commentary IS NULL`
+      .affectedCount()
+      .build();
+    const { affectedRows } = await this.db.execute(plan);
+    return affectedRows > 0;
+  }
+
   async findById(id: string): Promise<MatchRow | null> {
     const row = await this.db.orm.public.Match.where({ id }).first();
     return row ? toMatchRow(row) : null;
@@ -255,6 +269,7 @@ export class MatchesRepository {
           isValidDelivery: b.isValidDelivery,
           wicketType: b.wicketType as WicketType | null,
           dismissedPlayerId: b.dismissedPlayerId,
+          commentary: b.commentary,
           createdAt: b.createdAt,
         }),
       ),
