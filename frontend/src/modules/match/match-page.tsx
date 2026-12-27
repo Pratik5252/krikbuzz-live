@@ -276,7 +276,7 @@ function MatchPage() {
   return (
     // The page fits the window: header and scorebug stay put, and only the content under them scrolls.
     <div className="flex h-dvh flex-col overflow-hidden">
-      <AppHeader />
+      <AppHeader back />
       {isAdmin && (
         <p className="shrink-0 border-b border-border bg-stand px-4 py-2 text-xs text-ink-2 lg:px-6">
           You’re seeing the fan screen. Calls and chat are for fans;{' '}
@@ -290,13 +290,31 @@ function MatchPage() {
       <ScorecardDialog matchId={matchId} lastSeq={latest?.seq ?? 0} open={scorecardOpen} onOpenChange={setScorecardOpen} />
 
       {desktop ? (
+        // Centre stage: your game on the left (the over call, then the table), the match in the
+        // middle, the crowd on the right. Widths are in step with the scorebug's columns.
         <main
-          className={`mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-rows-[minmax(0,1fr)] divide-x divide-border ${
-            chatOpen ? 'grid-cols-[minmax(0,1fr)_360px_360px]' : 'grid-cols-[minmax(0,1fr)_360px_3rem]'
+          className={`grid min-h-0 w-full flex-1 grid-rows-[minmax(0,1fr)] divide-x divide-border ${
+            chatOpen
+              ? 'grid-cols-[300px_minmax(0,1fr)_320px] xl:grid-cols-[340px_minmax(0,1fr)_380px] 2xl:grid-cols-[400px_minmax(0,1fr)_440px]'
+              : 'grid-cols-[300px_minmax(0,1fr)_3rem] xl:grid-cols-[340px_minmax(0,1fr)_3rem] 2xl:grid-cols-[400px_minmax(0,1fr)_3rem]'
           }`}
         >
-          <Tabs.Root value={mainTab} onValueChange={(value) => setMainTab(value as MainTab)} className="flex min-h-0 flex-col">
-            <Tabs.List aria-label="Match view" className="flex h-11 shrink-0 gap-1 border-b border-border px-2">
+          <aside aria-label="Your over calls" className="flex min-h-0 flex-col gap-3 overflow-y-auto pt-3">
+            <div className="px-4">{call}</div>
+            {tablePanel}
+          </aside>
+          {/* --stage-offset: with the chat folded, the feed and tabs stay where they were with it open,
+              so they keep lining up with the scorebug. Where the feed is narrower than its cap, it widens instead. */}
+          <Tabs.Root
+            value={mainTab}
+            onValueChange={(value) => setMainTab(value as MainTab)}
+            className={`flex min-h-0 flex-col [--stage-offset:0px] ${chatOpen ? '' : 'xl:[--stage-offset:332px] 2xl:[--stage-offset:392px]'}`}
+          >
+            {/* The tabs line up with the centred feed under them. */}
+            <Tabs.List
+              aria-label="Match view"
+              className="flex h-11 shrink-0 gap-1 border-b border-border pr-[calc(max(0.5rem,calc((100%_-_var(--stage-offset)_-_48rem)/2))_+_var(--stage-offset))] pl-[max(0.5rem,calc((100%_-_var(--stage-offset)_-_48rem)/2))]"
+            >
               <ViewTab value="live" icon={<Radio />} label="Live" />
               <ViewTab value="ask" icon={<MessageCircleQuestion />} label="Ask the match" />
             </Tabs.List>
@@ -305,18 +323,18 @@ function MatchPage() {
               value="live"
               forceMount
               aria-label="Ball by ball feed"
-              className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=inactive]:hidden data-[state=active]:animate-view-in"
+              className="min-h-0 flex-1 overflow-y-auto pr-(--stage-offset) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=inactive]:hidden data-[state=active]:animate-view-in"
             >
-              {feed}
+              <div className="mx-auto w-full max-w-3xl">{feed}</div>
             </Tabs.Content>
-            <Tabs.Content value="ask" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
+            <Tabs.Content
+              value="ask"
+              forceMount
+              className="flex min-h-0 flex-1 flex-col pr-(--stage-offset) outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in"
+            >
               {askPanel}
             </Tabs.Content>
           </Tabs.Root>
-          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pt-3">
-            <div className="px-4">{call}</div>
-            {tablePanel}
-          </div>
           <div ref={chatColumn} id="match-chat" className="flex min-h-0 flex-col [&>*]:animate-view-in">
             {chatOpen ? chatPanel : <ChatRail ref={chatRail} unread={unread} onOpen={() => toggleChat(true)} />}
           </div>
@@ -435,19 +453,21 @@ function MatchSkeleton() {
   const desktop = useMediaQuery(DESKTOP)
   return (
     <div className="flex h-dvh flex-col overflow-hidden">
-      <AppHeader />
+      <AppHeader back />
       <span role="status" className="sr-only">
         Loading the match…
       </span>
       <ScorebugSkeleton />
       {desktop ? (
-        <div className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] divide-x divide-border">
-          <div className="flex flex-col">
-            <div className="h-11 border-b border-border" />
-            <BallFeedSkeleton />
-          </div>
+        <div className="grid min-h-0 w-full flex-1 grid-cols-[300px_minmax(0,1fr)_320px] divide-x divide-border xl:grid-cols-[340px_minmax(0,1fr)_380px] 2xl:grid-cols-[400px_minmax(0,1fr)_440px]">
           <div className="px-4 pt-3">
             <CallOverCardSkeleton />
+          </div>
+          <div className="flex flex-col">
+            <div className="h-11 border-b border-border" />
+            <div className="mx-auto w-full max-w-3xl">
+              <BallFeedSkeleton />
+            </div>
           </div>
           <div className="h-11 border-b border-border" />
         </div>
@@ -477,7 +497,7 @@ interface PageStateProps {
 function PageState({ title, body, busy = false, retry, action }: PageStateProps) {
   return (
     <div className="flex min-h-dvh flex-col">
-      <AppHeader />
+      <AppHeader back />
       <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-start justify-center gap-3 px-4 pb-24">
         <h1 role={busy ? 'status' : undefined} className={busy ? 'text-ink-2' : 'text-h1 font-semibold'}>
           {title}

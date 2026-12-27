@@ -67,16 +67,22 @@ export function Scorebug({ score, thisOver, feed, variant = 'page', onOpenScorec
         : []),
   ]
 
+  const page = variant === 'page'
+
   return (
-    <section
-      aria-label="Scoreboard"
-      className={variant === 'page' ? 'sticky top-0 z-20 border-b border-border bg-stand-raised' : undefined}
-    >
+    <section aria-label="Scoreboard" className={page ? 'sticky top-0 z-20 border-b border-border bg-stand-raised' : 'relative'}>
+      {/* Page, wide screens: the same three columns as the match page under it (keep the widths in
+          step with match-page.tsx), so the score sits over the over call, the batters and this over
+          over the feed, and the rates over the chat. */}
       <div
-        className={`relative mx-auto grid max-w-screen-2xl gap-x-8 gap-y-3 py-3 lg:grid-cols-[auto_1fr_auto] lg:items-end ${variant === 'page' ? 'px-4 lg:px-6 lg:py-4' : 'px-3 lg:px-5'}`}
+        className={`relative grid gap-x-8 gap-y-3 py-3 ${
+          page
+            ? 'px-4 lg:grid-cols-[300px_minmax(0,1fr)_320px] lg:gap-0 lg:p-0 xl:grid-cols-[340px_minmax(0,1fr)_380px] 2xl:grid-cols-[400px_minmax(0,1fr)_440px]'
+            : 'mx-auto max-w-screen-2xl px-3 lg:grid-cols-[auto_1fr_auto] lg:items-end lg:px-5'
+        }`}
       >
         {/* Score: the focal point. min-w-0 lets the meta line truncate instead of widening the page. */}
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className={`flex min-w-0 flex-col gap-1 ${page ? 'lg:justify-center lg:border-r lg:border-border lg:px-6 lg:py-4' : ''}`}>
           {/* On mobile the Scorecard button shares this line, so it never covers the rates below it. */}
           <div className="flex items-center justify-between gap-2 text-xs text-ink-3">
             <div className="flex min-w-0 items-center gap-2">
@@ -87,12 +93,7 @@ export function Scorebug({ score, thisOver, feed, variant = 'page', onOpenScorec
               </span>
             </div>
             {onOpenScorecard && (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={onOpenScorecard}
-                className="-my-1.5 shrink-0 lg:absolute lg:top-3 lg:right-6 lg:my-0"
-              >
+              <Button variant="secondary" size="sm" onClick={onOpenScorecard} className="-my-1.5 shrink-0 lg:hidden">
                 <ClipboardList aria-hidden="true" />
                 Scorecard
               </Button>
@@ -111,69 +112,110 @@ export function Scorebug({ score, thisOver, feed, variant = 'page', onOpenScorec
           <SituationLine score={score} />
         </div>
 
-        {/* Batters and bowler */}
-        <div className="grid grid-cols-2 gap-x-4 border-t border-border pt-2.5 text-xs lg:max-w-lg lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
-          <dl className="flex flex-col gap-1">
-            <dt className="sr-only">Batters</dt>
-            {[
-              { b: score.striker, onStrike: !score.inningsBreak && !score.result },
-              { b: score.nonStriker, onStrike: false },
-            ].map(({ b, onStrike }) => (
-              <dd key={b.playerId} className="flex items-baseline justify-between gap-2 tabular-nums">
-                <span className={onStrike ? 'font-semibold text-sightscreen' : 'text-ink-2'}>
-                  {b.name}
-                  {onStrike && (
-                    <>
-                      <span aria-hidden="true">*</span>
-                      <span className="sr-only"> on strike</span>
-                    </>
-                  )}
-                </span>
-                <span>
-                  <span className="font-semibold text-sightscreen">{b.runs}</span>{' '}
-                  <span className="text-ink-3">({b.balls})</span>
-                </span>
-              </dd>
-            ))}
-          </dl>
-          <dl className="flex flex-col gap-1 border-l border-border pl-4">
-            <dt className="sr-only">Bowler</dt>
-            {score.bowler ? (
-              <>
-                <dd className="flex items-baseline justify-between gap-2 tabular-nums">
-                  <span className="text-ink-2">{score.bowler.name}</span>
-                  <span className="font-semibold text-sightscreen">
-                    {score.bowler.wickets}-{score.bowler.runs}
-                  </span>
-                </dd>
-                <dd className="flex items-baseline justify-between gap-2 text-ink-3 tabular-nums">
-                  <span>{score.bowler.overs} ov</span>
-                  <span>
-                    P'ship {score.partnership.runs} ({score.partnership.balls})
-                  </span>
-                </dd>
-              </>
-            ) : (
-              <dd className="text-ink-3">First ball to come</dd>
-            )}
-          </dl>
-        </div>
+        {/* Middle: batters and bowler, then this over. On mobile and in the card these stay separate rows. */}
+        <div className={page ? 'contents lg:flex lg:min-w-0 lg:items-center lg:px-6 lg:py-4' : 'contents'}>
+          <div className={page ? 'contents lg:mx-auto lg:flex lg:w-full lg:max-w-3xl lg:flex-col lg:gap-3' : 'contents'}>
+            {/* Batters and bowler */}
+            <div
+              className={`grid grid-cols-2 gap-x-4 border-t border-border pt-2.5 text-xs ${
+                page ? 'lg:border-t-0 lg:pt-0 lg:text-sm' : 'lg:max-w-lg lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8'
+              }`}
+            >
+              <dl className="flex flex-col gap-1">
+                <dt className="sr-only">Batters</dt>
+                {[
+                  { b: score.striker, onStrike: !score.inningsBreak && !score.result },
+                  { b: score.nonStriker, onStrike: false },
+                ].map(({ b, onStrike }) => (
+                  <dd key={b.playerId} className="flex items-baseline justify-between gap-2 tabular-nums">
+                    <span className={onStrike ? 'font-semibold text-sightscreen' : 'text-ink-2'}>
+                      {b.name}
+                      {onStrike && (
+                        <>
+                          <span aria-hidden="true">*</span>
+                          <span className="sr-only"> on strike</span>
+                        </>
+                      )}
+                    </span>
+                    <span>
+                      <span className="font-semibold text-sightscreen">{b.runs}</span>{' '}
+                      <span className="text-ink-3">({b.balls})</span>
+                    </span>
+                  </dd>
+                ))}
+              </dl>
+              <dl className="flex flex-col gap-1 border-l border-border pl-4">
+                <dt className="sr-only">Bowler</dt>
+                {score.bowler ? (
+                  <>
+                    <dd className="flex items-baseline justify-between gap-2 tabular-nums">
+                      <span className="text-ink-2">{score.bowler.name}</span>
+                      <span className="font-semibold text-sightscreen">
+                        {score.bowler.wickets}-{score.bowler.runs}
+                      </span>
+                    </dd>
+                    <dd className="flex items-baseline justify-between gap-2 text-ink-3 tabular-nums">
+                      <span>{score.bowler.overs} ov</span>
+                      <span>
+                        P'ship {score.partnership.runs} ({score.partnership.balls})
+                      </span>
+                    </dd>
+                  </>
+                ) : (
+                  <dd className="text-ink-3">First ball to come</dd>
+                )}
+              </dl>
+            </div>
 
-        {/* This over: the signature, filling in live */}
-        <div className="flex items-center justify-between gap-3 lg:flex-col lg:items-end lg:gap-2">
-          <dl className="hidden grid-cols-[repeat(6,auto)] gap-x-3 text-xs tabular-nums lg:grid">
-            {rates.map((r) => (
-              <RateRow key={r.label} label={r.label} value={r.value} />
-            ))}
-          </dl>
-          <div className="flex items-center gap-3">
-            <span className="text-caption font-medium tracking-[0.06em] whitespace-nowrap text-ink-3 uppercase">
-              {score.freeHit ? 'Free hit next' : 'This over'}
-            </span>
-            <OverStrip balls={thisOver} showRemaining animateLast label={`This over: ${overRuns} runs so far`} />
-            <span className="text-xs font-semibold text-sightscreen tabular-nums">{overRuns}</span>
+            {/* This over: the signature, filling in live */}
+            <div
+              className={`flex items-center justify-between gap-3 ${
+                page ? 'lg:justify-start lg:border-t lg:border-border lg:pt-3' : 'lg:flex-col lg:items-end lg:gap-2'
+              }`}
+            >
+              {!page && (
+                <dl className="hidden grid-cols-[repeat(6,auto)] gap-x-3 text-xs tabular-nums lg:grid">
+                  {rates.map((r) => (
+                    <RateRow key={r.label} label={r.label} value={r.value} />
+                  ))}
+                </dl>
+              )}
+              <div className="flex items-center gap-3">
+                <span className="text-caption font-medium tracking-[0.06em] whitespace-nowrap text-ink-3 uppercase">
+                  {score.freeHit ? 'Free hit next' : 'This over'}
+                </span>
+                <OverStrip
+                  balls={thisOver}
+                  size={page ? 'lg' : 'md'}
+                  showRemaining
+                  animateLast
+                  label={`This over: ${overRuns} runs so far`}
+                />
+                <span className="text-sm font-semibold text-sightscreen tabular-nums">{overRuns}</span>
+              </div>
+            </div>
           </div>
         </div>
+
+        {/* Page, wide screens: the rates as figures, and the full scorecard. */}
+        {page && (
+          <div className="hidden min-w-0 flex-col justify-center gap-3 border-l border-border px-6 py-4 lg:flex">
+            <dl className="flex items-end gap-6 tabular-nums">
+              {rates.map((r) => (
+                <div key={r.label} className="flex flex-col gap-0.5">
+                  <dt className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">{r.label}</dt>
+                  <dd className="font-display text-h2 font-semibold text-sightscreen">{r.value}</dd>
+                </div>
+              ))}
+            </dl>
+            {onOpenScorecard && (
+              <Button variant="secondary" size="sm" onClick={onOpenScorecard} className="self-start">
+                <ClipboardList aria-hidden="true" />
+                Full scorecard
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       {/* A wicket flashes the lower edge once; keyed on the ball so each wicket plays it again. */}
       {variant === 'page' && lastBall?.kind === 'wicket' && (

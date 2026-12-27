@@ -98,7 +98,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
   return (
     <section aria-labelledby={`${id}-heading`} className="flex min-h-0 flex-1 flex-col">
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 pt-4 pb-4">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-4 pb-4">
           <div className="flex flex-col gap-1">
             <h2 id={`${id}-heading`} className="text-lg font-semibold tracking-tight">
               Ask the match
@@ -141,7 +141,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
       </div>
 
       <form ref={formRef} onSubmit={handleSubmit} className="shrink-0 border-t border-border">
-        <div className="mx-auto flex w-full max-w-2xl flex-col gap-1.5 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-3xl flex-col gap-1.5 px-4 py-3">
           <div className="flex gap-2">
             <label htmlFor={`${id}-q`} className="sr-only">
               Question

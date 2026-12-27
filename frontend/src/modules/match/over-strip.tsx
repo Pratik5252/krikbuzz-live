@@ -18,10 +18,11 @@ const KIND_STYLE: Record<BallKind, string> = {
   legbye: 'border border-ball-extra text-ball-extra',
 }
 
+/** Round for one or two characters; a longer label such as "3wd" widens the chip into a pill. */
 const SIZE = {
-  sm: 'size-5.5 text-caption',
-  md: 'size-6.5 text-caption',
-  lg: 'size-7 text-xs',
+  sm: 'h-5.5 min-w-5.5 px-1 text-caption',
+  md: 'h-6.5 min-w-6.5 px-1 text-caption',
+  lg: 'h-7 min-w-7 px-1 text-xs',
 } as const
 
 interface BallChipProps {

@@ -37,6 +37,11 @@
     --animate-pop-in: pop-in 160ms var(--ease-broadcast) backwards;
     --animate-score-tick: score-tick 240ms var(--ease-broadcast) backwards;
     --animate-wicket-flash: wicket-flash 600ms ease-out both;
+    --animate-trace-in: trace-in 420ms var(--ease-broadcast) backwards;
+}
+
+@keyframes trace-in {
+    from { opacity: 0; }
 }
 
 @keyframes view-in {
@@ -153,8 +158,10 @@
     --radius-4xl: 14px;
 }
 
-/* Dark: the ground at night. */
-:root {
+/* Dark: the ground at night. `theme-scene` keeps a part of the page dark in
+   either theme, such as a night photo with text over it. */
+:root,
+.theme-scene {
     --night: #0A0E0D;        /* page: near-black, green undertone */
     --stand: #111715;        /* cards and panels */
     --stand-raised: #18211E; /* hover, selected rows, the scorebug */

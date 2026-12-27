@@ -1,4 +1,5 @@
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router'
+import groundAtDusk from '@/assets/ground-at-dusk.jpg'
 import { ThemeToggle } from '@/components/theme-toggle'
 import { AuthForm, type AuthMode } from './auth-form'
 import { useAuth } from './auth-store'
@@ -18,7 +19,15 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
   const query = params.get('next') ? `?next=${encodeURIComponent(next)}` : ''
 
   return (
-    <main className="flex min-h-dvh flex-col">
+    <main className="theme-scene relative isolate flex min-h-dvh flex-col bg-background text-foreground">
+      {/* A floodlit ground at dusk behind the top of the page, fading into the night surface
+          so the heading stays readable. On wide screens it fills the page behind the card.
+          The page stays dark in both themes (theme-scene), because the photo is a night scene. */}
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[68dvh] overflow-hidden sm:h-full">
+        <img src={groundAtDusk} alt="" className="size-full animate-trace-in object-cover object-[35%_40%]" />
+        <div className="absolute inset-0 bg-linear-to-b from-night/25 via-night/55 via-55% to-night to-95% sm:from-night/55 sm:via-night/75" />
+      </div>
+
       <header className="flex h-12 items-center justify-between border-b border-border px-4">
         <Link
           to={next}
@@ -30,7 +39,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
         <ThemeToggle />
       </header>
 
-      {/* A small, confident heading on the night surface; the form sits on the light sheet below. */}
+      {/* A small, confident heading over the photo's fade; the form sits on the light sheet below. */}
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-end sm:justify-center sm:py-10">
         <div className="px-5 pb-5">
           <h1 id="auth-heading" className="text-h1 font-semibold">
@@ -52,6 +61,18 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             onModeChange={(nextMode, email) => navigate(`/${nextMode}${query}`, { replace: true, state: { email } })}
             onSuccess={(user) => navigate(landingFor(user.role, params.get('next')), { replace: true })}
           />
+          <p className="mt-5 text-center text-caption text-ink-3">
+            Photo:{' '}
+            <a
+              href="https://www.flickr.com/photos/50453329@N00/125562747"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-sm underline underline-offset-2 outline-none hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Elliot and Emma
+            </a>
+            , CC BY 2.0
+          </p>
         </section>
       </div>
     </main>
