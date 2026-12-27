@@ -21,6 +21,8 @@ interface ScorebugProps {
   score: ScoreView
   thisOver: Ball[]
   feed: FeedStatus
+  /** `page`: sticky across the top of the match page. `card`: inside a match card on the home page. */
+  variant?: 'page' | 'card'
 }
 
 /** The state of play in words: live, paused, innings break or the result. */
@@ -44,7 +46,7 @@ function MatchState({ score, feed }: { score: ScoreView; feed: FeedStatus }) {
  * Sticky broadcast scorebug: score first, then rates, batters, bowler and the
  * over being bowled. Always visible while the feed scrolls under it.
  */
-export function Scorebug({ score, thisOver, feed }: ScorebugProps) {
+export function Scorebug({ score, thisOver, feed, variant = 'page' }: ScorebugProps) {
   const overRuns = thisOver.reduce((sum, b) => sum + b.runs, 0)
   const chasing = score.innings === 2 && score.target !== null
   const rates = [
@@ -60,8 +62,13 @@ export function Scorebug({ score, thisOver, feed }: ScorebugProps) {
   ]
 
   return (
-    <section aria-label="Scoreboard" className="sticky top-0 z-20 border-b border-border bg-stand-raised">
-      <div className="mx-auto grid max-w-screen-2xl gap-x-8 gap-y-3 px-4 py-3 lg:grid-cols-[auto_1fr_auto] lg:items-end lg:px-6 lg:py-4">
+    <section
+      aria-label="Scoreboard"
+      className={variant === 'page' ? 'sticky top-0 z-20 border-b border-border bg-stand-raised' : undefined}
+    >
+      <div
+        className={`mx-auto grid max-w-screen-2xl gap-x-8 gap-y-3 py-3 lg:grid-cols-[auto_1fr_auto] lg:items-end ${variant === 'page' ? 'px-4 lg:px-6 lg:py-4' : 'px-3 lg:px-5'}`}
+      >
         {/* Score: the focal point */}
         <div className="flex flex-col gap-1">
           <div className="flex items-center gap-2 text-xs text-ink-3">
@@ -149,7 +156,7 @@ export function Scorebug({ score, thisOver, feed }: ScorebugProps) {
             ))}
           </dl>
           <div className="flex items-center gap-3">
-            <span className="text-caption font-medium tracking-[0.06em] text-ink-3 uppercase">
+            <span className="text-caption font-medium tracking-[0.06em] whitespace-nowrap text-ink-3 uppercase">
               {score.freeHit ? 'Free hit next' : 'This over'}
             </span>
             <OverStrip balls={thisOver} showRemaining animateLast label={`This over: ${overRuns} runs so far`} />

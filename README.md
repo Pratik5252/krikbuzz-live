@@ -6,11 +6,13 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 
 ## Features
 
+- Home page with match cards for everyone: the live match as a scorebug updating ball by ball, earlier results below. Opening a match needs an account.
 - Live scoreboard and ball-by-ball feed, updated within a second for every connected fan.
 - Reconnect replay: a fan who drops off gets every missed ball, in order, before live ones.
 - Over predictions with a live leaderboard.
 - Fan chat with rate limiting and AI moderation.
-- AI commentary for every ball and "Ask the match" answers grounded in stored data.
+- AI commentary on the balls that matter (fours, sixes, wickets, the last ball of each over, the end of an innings) while at least one signed-in fan is watching; every other ball shows a line built from its own data. Lines are generated once, stored with the ball and sent on the live socket.
+- "Ask the match" answers grounded in stored data.
 
 ## Stack
 
@@ -33,9 +35,9 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | GET | `/api/auth/me` | The signed-in user and role |
 | GET | `/api/teams` | The teams a match can be created between |
 | GET | `/api/matches` | Live and upcoming matches, then the 20 latest finished ones |
-| GET | `/api/matches/:id` | The match and its scoreboard; `:id` is a match id or a slug such as `demo` |
+| GET | `/api/matches/:id` | The match and its scoreboard; `:id` is a match id or a slug such as `demo`. A finished match read by id is cacheable for a day (`immutable`) |
 | GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq`, in order: `{ "balls": [...] }` |
-| WS | `/ws?matchId=<id>&since=<seq>` | Live balls, with missed balls replayed first |
+| WS | `/ws?matchId=<id>&since=<seq>` | Live balls, with missed balls replayed first. A signed-in client may send `{"type":"commentary","token":"<access token>"}` to also get AI lines |
 | WS | `/ws/chat?matchId=<id>` | Fan chat: one `chat-history` frame with the latest messages, then a `chat` frame per new message |
 | POST | `/api/matches/:id/predictions` | Signed in: call the runs of the open over `{innings, over, bucket}`, bucket `0-5`, `6-10` or `11+`. 201; 409 when the over is not open or already called |
 | GET | `/api/matches/:id/predictions` | The over open for calls and, signed in, your own calls with their points |
@@ -100,7 +102,28 @@ On startup the backend resumes every live match from its stored balls and starts
 
 Chat keeps the latest `CHAT_HISTORY_SIZE` messages per match (default 100). With `REDIS_URL` set they live in Redis, shared by every instance and kept across a deploy; without it, or while Redis is down, they live in the API's memory and chat keeps working. Locally, add `REDIS_URL=redis://localhost:6378` to `backend/.env` to use the Redis from `docker compose`. In production `REDIS_URL` carries a password (`rediss://` for TLS) and belongs only in the host's environment; keep the Redis port closed to the internet.
 
-Every WebSocket message is a ball:
+### AI commentary (optional)
+
+Each ball carries `text`, a line built from its own data. With AI on, a ball also gets one AI-written line, generated after the ball is stored and sent, so the live feed never waits for it. The line is written once into the ball's row (`commentary`), so every fan sees the same line and replay returns it.
+
+Only notable balls get an AI line: a four, a six, a wicket, the last ball of an over, and the ball that ends an innings or the match, about a third of all balls. This is a deliberate trade-off: free model quotas (15 requests a minute and 500 a day per model) cannot cover a ball every 2.4 s for long, so the AI goes where it adds the most. Up to two requests per match wait at once, and each model is warmed with one tiny request at startup. The model runs only while at least one signed-in fan is watching the match; balls bowled with no signed-in fan watching keep only their data-built line. A client without a token gets every ball live, with data-built lines.
+
+Every line is checked before it is stored: one sentence of at most 20 words, no markup, and every number and player name must come from the ball's facts. A line that fails, a timeout (3 s) or a rate limit leaves the data-built line.
+
+Set in `backend/.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GEMINI_API_KEY` | unset | Google AI Studio key. Without it the app runs without AI. Never commit it |
+| `AI_MODELS` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemma-4-26b-a4b-it` | Models for every AI feature, tried in order. A model that answers 429 (rate limited) or 503 (overloaded) is skipped for 60 s or 30 s and the next one answers; each has its own free-tier quota |
+| `COMMENTARY_ENABLED` | `false` | `true` turns AI commentary on |
+| `COMMENTARY_MODELS` | `AI_MODELS` | A different model list for commentary only |
+
+On Google's free tier, requests are used to improve Google's products, and the daily quota is shown at https://aistudio.google.com/rate-limit.
+
+### WebSocket messages
+
+Balls arrive as `type: "ball"`:
 
 ```json
 { "type": "ball", "seq": 4821, "matchId": "…", "innings": 1, "over": 12, "ball": 3, "overBall": "11.3",
@@ -115,6 +138,14 @@ Every WebSocket message is a ball:
     "target": null, "required": null, "freeHit": false } }
 ```
 
-`scorebug` holds the figures after the ball, for that ball's innings, so a live scoreboard updates from the feed alone. `striker` is the batter on strike for the next ball.
+`scorebug` holds the figures after the ball, for that ball's innings, so a live scoreboard updates from the feed alone. `striker` is the batter on strike for the next ball. `commentary` is the ball's AI line, or `null`.
+
+After a client sends `{"type":"commentary","token":"<access token>"}`, it also receives each ball's AI line, after the ball:
+
+```json
+{ "type": "commentary", "matchId": "…", "ballSeq": 4821, "text": "Head steps out and lofts Bumrah over long-on for four." }
+```
+
+`ballSeq` names the ball; these frames carry no `seq`, so they never change the ball order. The first opt-in also sends the line of the `since` ball, which a client may have missed while disconnected. The client sends the message again with a fresh token before the old one expires (15 minutes).
 
 Hosted Supabase connection strings go in `backend/.env.supabase`, which git ignores. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).

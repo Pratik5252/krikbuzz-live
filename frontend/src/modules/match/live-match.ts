@@ -90,7 +90,10 @@ export interface BallEvent {
   freeHit: boolean
   /** The chip text: 0, 1, 4, 6, W, wd, nb, 1b, 1lb. */
   label: string
+  /** A plain line built from the ball data alone, e.g. "11.3 Bumrah to Head, FOUR". */
   text: string
+  /** The AI line, once one is written; null until then or when none was. */
+  commentary: string | null
   score: { runs: number; wickets: number; overs: string }
   scorebug: ScorebugFigures
   overComplete: boolean
@@ -163,6 +166,14 @@ export const matchQuery = (idOrSlug: string) =>
     retry: (count, error) => count < 2 && !(error instanceof ApiError && error.status === 404),
   })
 
+/** Live and upcoming matches first, then the latest finished ones. Scores are not in it: each card loads its match. */
+export const matchesQuery = () =>
+  queryOptions({
+    queryKey: ['matches'],
+    queryFn: async () => (await apiRequest<{ matches: MatchSummary[] }>(`${API_URL}/api/matches`)).matches,
+    staleTime: 30_000,
+  })
+
 /** Every ball of a match so far. The WebSocket appends to this cache entry, so it never refetches. */
 export const ballsQuery = (matchId: string) =>
   queryOptions({
@@ -180,6 +191,24 @@ export function mergeBalls(current: BallEvent[] | undefined, incoming: BallEvent
   const last = list.at(-1)?.seq ?? 0
   const fresh = incoming.filter((b) => b.seq > last).sort((a, b) => a.seq - b.seq)
   return fresh.length ? [...list, ...fresh] : list
+}
+
+/** A ball's AI line as the live socket sends it, after the ball itself. */
+export interface CommentaryFrame {
+  type: 'commentary'
+  matchId: string
+  ballSeq: number
+  text: string
+}
+
+/** Puts an AI line on the ball whose seq it names; a line for a ball not in the list is dropped. */
+export function applyCommentary(list: BallEvent[] | undefined, frame: CommentaryFrame): BallEvent[] | undefined {
+  if (!list) return list
+  const index = list.findLastIndex((b) => b.seq === frame.ballSeq)
+  if (index === -1 || list[index]!.commentary === frame.text) return list
+  const next = list.slice()
+  next[index] = { ...list[index]!, commentary: frame.text }
+  return next
 }
 
 // ---------- What the screen draws ----------
@@ -238,9 +267,9 @@ export function toBall(e: BallEvent): Ball {
     runs: e.batterRuns + e.extras,
     bowler: e.bowler.name,
     batter: e.batter.name,
-    // "11.3 Bumrah to Head, FOUR": the row already shows 11.3.
-    commentary: e.text.startsWith(`${e.overBall} `) ? e.text.slice(e.overBall.length + 1) : e.text,
-    ai: false,
+    // The AI line when there is one; otherwise "11.3 Bumrah to Head, FOUR" without the 11.3 the row already shows.
+    commentary: e.commentary ?? (e.text.startsWith(`${e.overBall} `) ? e.text.slice(e.overBall.length + 1) : e.text),
+    ai: e.commentary !== null,
     score: { runs: e.score.runs, wickets: e.score.wickets },
   }
 }

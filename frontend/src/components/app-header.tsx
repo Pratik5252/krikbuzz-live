@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { logOut, useAuth } from '@/modules/auth/auth-store'
 
@@ -7,6 +7,7 @@ import { logOut, useAuth } from '@/modules/auth/auth-store'
 export function AppHeader() {
   const auth = useAuth()
   const location = useLocation()
+  const navigate = useNavigate()
   const [signingOut, setSigningOut] = useState(false)
   const next = encodeURIComponent(location.pathname + location.search)
 
@@ -14,6 +15,8 @@ export function AppHeader() {
     setSigningOut(true)
     try {
       await logOut()
+      // Match pages and the simulator need an account: go back to the cards, not to the sign-in page.
+      navigate('/', { replace: true })
     } finally {
       setSigningOut(false)
     }

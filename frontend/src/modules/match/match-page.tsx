@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Tabs } from 'radix-ui'
 import { AppHeader } from '@/components/app-header'
@@ -73,7 +73,18 @@ function useMediaQuery(query: string): boolean {
   return matches
 }
 
-export function MatchPage() {
+/** `/matches/:id`: signed-in fans only. Signed out, the visitor signs in first and comes back here. */
+export function MatchRoute() {
+  const auth = useAuth()
+  const location = useLocation()
+  if (auth.status === 'loading') return <PageState title="Loading the match…" busy />
+  if (auth.status === 'signed-out') {
+    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
+  }
+  return <MatchPage />
+}
+
+function MatchPage() {
   const { matchId: routeId = 'demo' } = useParams()
   const requireAuth = useRequireAuth()
   const desktop = useMediaQuery(DESKTOP)
@@ -90,7 +101,7 @@ export function MatchPage() {
   const id = detail.data?.match.id
   const balls = useQuery({ ...ballsQuery(id ?? ''), enabled: Boolean(id) })
   const ended = detail.data?.match.status === 'COMPLETED' || Boolean(balls.data?.at(-1)?.result)
-  const feedStatus = useLiveFeed(id, Boolean(id) && balls.isSuccess && !ended)
+  const feedStatus = useLiveFeed(id, Boolean(id) && balls.isSuccess && !ended, auth.status === 'signed-in')
   const calls = useQuery({ ...callsQuery(id ?? '', userId), enabled: Boolean(id) })
   const table = useQuery({ ...leaderboardQuery(id ?? '', userId), enabled: Boolean(id) })
   const chat = useChat(id, desktop || tab === 'chat')
@@ -123,7 +134,7 @@ export function MatchPage() {
   if (detail.isError) {
     const missing = detail.error instanceof ApiError && detail.error.status === 404
     return missing ? (
-      <PageState title="No match here" body={`There is no match called “${routeId}”.`} action={<Link to="/matches/demo">Go to the live match</Link>} />
+      <PageState title="No match here" body={`There is no match called “${routeId}”.`} action={<Link to="/">See the matches</Link>} />
     ) : (
       <PageState
         title="Couldn’t load the match"
@@ -220,7 +231,8 @@ export function MatchPage() {
   const chatPanel = <ChatPanel matchId={matchId} messages={chat.messages} status={chat.status} onSent={chat.add} open={!ended} />
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    // Wide screens fit the page to the window; each column scrolls on its own under the scorebug.
+    <div className={desktop ? 'flex h-dvh flex-col overflow-hidden' : 'flex min-h-dvh flex-col'}>
       <AppHeader />
       {isAdmin && (
         <p className="border-b border-border bg-stand px-4 py-2 text-xs text-ink-2 lg:px-6">
@@ -234,19 +246,26 @@ export function MatchPage() {
       <Scorebug score={score} thisOver={thisOver} feed={feedStatus} />
 
       {desktop ? (
-        <main className="mx-auto grid w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] divide-x divide-border">
-          <section aria-label="Live" className="flex flex-col">
-            <div className="flex items-center justify-between border-b border-border px-4 py-1.5">
+        <main className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] grid-rows-[minmax(0,1fr)] divide-x divide-border">
+          <section aria-label="Live" className="flex min-h-0 flex-col">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-1.5">
               <h2 className="text-caption font-semibold tracking-[0.06em] text-ink-2 uppercase">Ball by ball</h2>
               <AskSheet inline />
             </div>
-            {feed}
+            {/* Focusable so the feed scrolls from the keyboard too. */}
+            <div
+              tabIndex={0}
+              aria-label="Ball by ball feed"
+              className="min-h-0 flex-1 overflow-y-auto outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+            >
+              {feed}
+            </div>
           </section>
-          <div className="flex flex-col gap-3 pt-3">
+          <div className="flex min-h-0 flex-col gap-3 overflow-y-auto pt-3">
             <div className="px-4">{call}</div>
             {tablePanel}
           </div>
-          <div className="flex max-h-[44rem] flex-col">{chatPanel}</div>
+          <div className="flex min-h-0 flex-col">{chatPanel}</div>
         </main>
       ) : (
         <Tabs.Root value={tab} onValueChange={(value) => setTab(value as Tab)} className="flex flex-1 flex-col">
@@ -275,7 +294,7 @@ export function MatchPage() {
       )}
 
       {/* Bottom padding keeps the floating Ask button off the last row. */}
-      <div aria-hidden="true" className="pb-20" />
+      {!desktop && <div aria-hidden="true" className="pb-20" />}
       {!desktop && <AskSheet />}
     </div>
   )

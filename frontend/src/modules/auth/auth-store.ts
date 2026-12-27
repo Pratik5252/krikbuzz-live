@@ -31,6 +31,8 @@ interface SignInResponse extends TokenResponse {
 }
 
 let accessToken: string | null = null
+/** When the access token stops working (epoch ms); 0 when there is none. */
+let accessTokenExpiresAt = 0
 let state: AuthState = { status: 'loading', user: null }
 const listeners = new Set<() => void>()
 
@@ -59,8 +61,31 @@ export function getAccessToken(): string | null {
   return accessToken
 }
 
-function signedIn(response: SignInResponse): User {
+/** Keeps the token and when it expires (`expiresIn` is in seconds). */
+function setToken(response: TokenResponse): void {
   accessToken = response.token
+  accessTokenExpiresAt = Date.now() + response.expiresIn * 1000
+}
+
+/**
+ * An access token valid for at least `minValidMs` more, refreshing it first
+ * if needed, with its expiry; null when signed out or the refresh fails.
+ * For the live socket, which hands the server a token that must stay valid.
+ */
+export async function getFreshAccessToken(minValidMs = 60_000): Promise<{ token: string; expiresAt: number } | null> {
+  if (state.status !== 'signed-in') return null
+  if (!accessToken || accessTokenExpiresAt - Date.now() < minValidMs) {
+    try {
+      await refreshAccessToken()
+    } catch {
+      return null
+    }
+  }
+  return accessToken ? { token: accessToken, expiresAt: accessTokenExpiresAt } : null
+}
+
+function signedIn(response: SignInResponse): User {
+  setToken(response)
   setState({ status: 'signed-in', user: response.user })
   return response.user
 }
@@ -75,8 +100,9 @@ let restoring: Promise<void> | null = null
 export function restoreSession(): Promise<void> {
   restoring ??= (async () => {
     try {
-      const { token } = await apiRequest<TokenResponse>('/api/auth/refresh', { method: 'POST' })
-      accessToken = token
+      const refreshed = await apiRequest<TokenResponse>('/api/auth/refresh', { method: 'POST' })
+      setToken(refreshed)
+      const token = refreshed.token
       const user = await apiRequest<User>('/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` },
       })
@@ -99,9 +125,9 @@ let refreshing: Promise<string> | null = null
  */
 function refreshAccessToken(): Promise<string> {
   refreshing ??= apiRequest<TokenResponse>('/api/auth/refresh', { method: 'POST' })
-    .then(({ token }) => {
-      accessToken = token
-      return token
+    .then((refreshed) => {
+      setToken(refreshed)
+      return refreshed.token
     })
     .catch((error: unknown) => {
       accessToken = null

@@ -1,7 +1,7 @@
 import type { Role } from './auth-store'
 
-/** Where to go when `?next=` is missing or unsafe. */
-export const DEFAULT_NEXT = '/matches/demo'
+/** Where to go when `?next=` is missing or unsafe: the match cards. */
+export const DEFAULT_NEXT = '/'
 /** An admin's own home: the simulator controls. */
 export const ADMIN_HOME = '/admin'
 
@@ -12,7 +12,7 @@ export function homeFor(role: Role): string {
 
 /**
  * Where to go after signing in. An explicit `?next=` wins, except that an
- * admin sent back to the fan match page goes to the simulator instead.
+ * admin sent back to the home page goes to the simulator instead.
  */
 export function landingFor(role: Role, rawNext: string | null): string {
   const next = safeNext(rawNext)

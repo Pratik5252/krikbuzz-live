@@ -50,9 +50,9 @@ export function AdminRoute() {
   if (auth.user.role !== 'admin') {
     return (
       <AdminFrame title="Admins only">
-        <p className="text-ink-2">The simulator controls are for admins. The live match is open to everyone.</p>
+        <p className="text-ink-2">The simulator controls are for admins.</p>
         <Button asChild size="lg" className="mt-2 self-start">
-          <Link to={DEFAULT_NEXT}>Go to the live match</Link>
+          <Link to={DEFAULT_NEXT}>See the matches</Link>
         </Button>
       </AdminFrame>
     )

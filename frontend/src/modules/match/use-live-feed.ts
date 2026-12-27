@@ -3,10 +3,15 @@
  * after the newest one the page holds (`since`), so a reconnect replays
  * exactly what was missed, in order, before the live ones. Balls go into the
  * same query cache entry `GET .../balls` filled, so the screen has one list.
+ *
+ * A signed-in fan's socket also sends its access token once open, asking for
+ * the AI line of each ball (`type: "commentary"`), and sends a fresh one
+ * before it expires. The token goes in a message, never in the URL.
  */
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { ballsQuery, mergeBalls, type BallEvent } from './live-match'
+import { getFreshAccessToken } from '@/modules/auth/auth-store'
+import { applyCommentary, ballsQuery, mergeBalls, type BallEvent, type CommentaryFrame } from './live-match'
 
 /** `connecting` first time, `live` once open, `reconnecting` after a drop, `closed` when there is nothing more to follow. */
 export type FeedStatus = 'connecting' | 'live' | 'reconnecting' | 'closed'
@@ -14,6 +19,8 @@ export type FeedStatus = 'connecting' | 'live' | 'reconnecting' | 'closed'
 /** The socket closes with these when retrying cannot help: a bad request or no such match. */
 const FINAL_CLOSE_CODES = new Set([4400, 4404])
 const MAX_BACKOFF_MS = 15_000
+/** Renew the commentary opt-in this long before the token expires. */
+const RENEW_BEFORE_MS = 60_000
 
 /** Same origin in development (Vite proxies /ws); the backend's own host in production. */
 function socketUrl(matchId: string, since: number): string {
@@ -32,9 +39,10 @@ export function backoffMs(attempt: number): number {
 
 /**
  * Keeps the ball list of `matchId` live while `enabled`. Stops for good when
- * the last ball of the match arrives or the server says the match does not exist.
+ * the last ball of the match arrives or the server says the match does not
+ * exist. With `signedIn`, the socket also receives AI lines.
  */
-export function useLiveFeed(matchId: string | undefined, enabled: boolean): FeedStatus {
+export function useLiveFeed(matchId: string | undefined, enabled: boolean, signedIn = false): FeedStatus {
   const queryClient = useQueryClient()
   const [status, setStatus] = useState<FeedStatus>('connecting')
 
@@ -43,23 +51,34 @@ export function useLiveFeed(matchId: string | undefined, enabled: boolean): Feed
     const key = ballsQuery(matchId).queryKey
     let socket: WebSocket | null = null
     let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let renewTimer: ReturnType<typeof setTimeout> | undefined
     let attempt = 0
     let stopped = false
     let everOpened = false
     // A replay can bring hundreds of balls at once: add them in one render per frame.
     let pending: BallEvent[] = []
-    let frame = 0
+    let raf = 0
 
     const flush = () => {
-      frame = 0
+      raf = 0
       const batch = pending
       pending = []
       queryClient.setQueryData<BallEvent[]>(key, (current) => mergeBalls(current, batch))
     }
 
+    /** Sends the token on `ws`, then again shortly before it expires. */
+    const optIn = async (ws: WebSocket) => {
+      const fresh = await getFreshAccessToken(RENEW_BEFORE_MS + 5000)
+      if (!fresh || socket !== ws || ws.readyState !== WebSocket.OPEN) return
+      ws.send(JSON.stringify({ type: 'commentary', token: fresh.token }))
+      clearTimeout(renewTimer)
+      renewTimer = setTimeout(() => void optIn(ws), Math.max(30_000, fresh.expiresAt - Date.now() - RENEW_BEFORE_MS))
+    }
+
     const stop = () => {
       stopped = true
       clearTimeout(retryTimer)
+      clearTimeout(renewTimer)
       socket?.close(1000)
       setStatus('closed')
     }
@@ -78,20 +97,32 @@ export function useLiveFeed(matchId: string | undefined, enabled: boolean): Feed
       ws.onopen = () => {
         everOpened = true
         setStatus('live')
+        if (signedIn) void optIn(ws)
       }
       ws.onmessage = (message) => {
-        let ball: BallEvent
+        let parsed: BallEvent | CommentaryFrame
         try {
-          ball = JSON.parse(String(message.data)) as BallEvent
+          parsed = JSON.parse(String(message.data)) as BallEvent | CommentaryFrame
         } catch {
           return
         }
-        if (ball.type !== 'ball') return
+        const frame = parsed
+        if (frame.type === 'commentary') {
+          // Its ball came first on this socket; make sure it is in the list before the line lands on it.
+          if (pending.length) {
+            cancelAnimationFrame(raf)
+            flush()
+          }
+          queryClient.setQueryData<BallEvent[]>(key, (current) => applyCommentary(current, frame))
+          return
+        }
+        if (frame.type !== 'ball') return
+        const ball = frame
         attempt = 0 // the connection works
         pending.push(ball)
-        frame ||= requestAnimationFrame(flush)
+        raf ||= requestAnimationFrame(flush)
         if (ball.result) {
-          cancelAnimationFrame(frame)
+          cancelAnimationFrame(raf)
           flush()
           stop()
         }
@@ -121,11 +152,12 @@ export function useLiveFeed(matchId: string | undefined, enabled: boolean): Feed
       window.removeEventListener('online', onOnline)
       stopped = true
       clearTimeout(retryTimer)
-      if (frame) cancelAnimationFrame(frame)
+      clearTimeout(renewTimer)
+      if (raf) cancelAnimationFrame(raf)
       if (pending.length) flush()
       socket?.close(1000)
     }
-  }, [matchId, enabled, queryClient])
+  }, [matchId, enabled, signedIn, queryClient])
 
   return enabled ? status : 'closed'
 }
