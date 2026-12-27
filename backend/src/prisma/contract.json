@@ -353,6 +353,13 @@
                   "kind": "scalar"
                 }
               },
+              "commentary": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -551,6 +558,9 @@
                 },
                 "batterRuns": {
                   "column": "batter_runs"
+                },
+                "commentary": {
+                  "column": "commentary"
                 },
                 "createdAt": {
                   "column": "created_at"
@@ -2285,6 +2295,11 @@
                   },
                   "nullable": false
                 },
+                "commentary": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -3830,7 +3845,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "5fbb100a4682e2032a80639de3d6a1fccce0e591b27f421c4ddaca2853601d91"
+    "storageHash": "df65bb1bfd39fbe68c7902d6cd5229a456ac3014f920e347e6c7479b768bf65a"
   },
   "execution": {
     "executionHash": "517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0",

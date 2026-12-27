@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'5fbb100a4682e2032a80639de3d6a1fccce0e591b27f421c4ddaca2853601d91'>;
+  StorageHashBase<'df65bb1bfd39fbe68c7902d6cd5229a456ac3014f920e347e6c7479b768bf65a'>;
 export type ExecutionHash =
   ExecutionHashBase<'517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0'>;
 export type ProfileHash =
@@ -427,6 +427,7 @@ export namespace Models {
   export type public_BallRecord = {
     batterId: FieldOutputTypes['public']['BallRecord']['batterId'];
     batterRuns: FieldOutputTypes['public']['BallRecord']['batterRuns'];
+    commentary: FieldOutputTypes['public']['BallRecord']['commentary'];
     createdAt: FieldOutputTypes['public']['BallRecord']['createdAt'];
     dismissedPlayerId: FieldOutputTypes['public']['BallRecord']['dismissedPlayerId'];
     extraType: FieldOutputTypes['public']['BallRecord']['extraType'];
@@ -760,6 +761,12 @@ type ContractBase = Omit<
                     readonly kind: 'literal';
                     readonly value: DefaultLiteralValue<'pg/int4@1', 0>;
                   };
+                  readonly many: false;
+                };
+                readonly commentary: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly created_at: {
@@ -2040,6 +2047,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
               };
+              readonly commentary: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2166,6 +2177,7 @@ type ContractBase = Omit<
               readonly fields: {
                 readonly batterId: { readonly column: 'batter_id' };
                 readonly batterRuns: { readonly column: 'batter_runs' };
+                readonly commentary: { readonly column: 'commentary' };
                 readonly createdAt: { readonly column: 'created_at' };
                 readonly dismissedPlayerId: { readonly column: 'dismissed_player_id' };
                 readonly extraType: { readonly column: 'extra_type' };

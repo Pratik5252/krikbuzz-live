@@ -252,6 +252,7 @@ model BallRecord {
   isValidDelivery   Boolean     @map("is_valid_delivery")
   wicketType        WicketType? @map("wicket_type") // not null means this ball was a wicket
   dismissedPlayerId Uuid?       @map("dismissed_player_id")
+  commentary        String? // AI line, written once after the ball is sent; null means none
   createdAt         DateTime    @default(now()) @map("created_at")
 
   match           Match   @relation(fields: [matchId], references: [id])
