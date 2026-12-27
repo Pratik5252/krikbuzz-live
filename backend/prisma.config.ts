@@ -8,7 +8,7 @@ export default definePrismaConfig({
     db: {
       // Local Postgres in Docker (see backend/.env). For the hosted Supabase
       // database, pass its session-pooler URL explicitly:
-      //   pnpm prisma db migrate --db "<DIRECT_URL from .env.supabase>"
+      //   pnpm prisma db migrate --db "<DIRECT_URL from .env>"
       connection: process.env['DATABASE_URL']!,
     },
   }),

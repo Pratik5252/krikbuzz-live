@@ -168,7 +168,7 @@ After a client sends `{"type":"commentary","token":"<access token>"}`, it also r
 
 `ballSeq` names the ball; these frames carry no `seq`, so they never change the ball order. The first opt-in also sends the line of the `since` ball, which a client may have missed while disconnected. The client sends the message again with a fresh token before the old one expires (15 minutes).
 
-Hosted Supabase connection strings go in `backend/.env.supabase`, which git ignores. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).
+For migrations against hosted Supabase, put its session-pooler URL in `backend/.env` as `DIRECT_URL` and pass it with `pnpm prisma db migrate --db`. Keep `DATABASE_URL` there pointed at local Postgres. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).
 
 ## Deploying
 
