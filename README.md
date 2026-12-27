@@ -21,6 +21,17 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 | Offline PWA scorecard | Not built |
 | Push notifications for wickets | Not built |
 
+## Try it
+
+Live app: https://krikbuzz-live-omega-coral.vercel.app (API: https://krikbuzzz-api.duckdns.org/api/health). Use Chrome or Edge; Brave Shields blocks the live socket.
+
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| Fan | `judge.fan@example.com` | `qfUV6PzIzMdtsv` | Follow the match, call overs, chat, Ask the match, Highlights |
+| Admin | `judge.admin@example.com` | `iuY09l2Yu4AUeH` | `/admin`: create, start, pause, re-pace and restart matches; `POST /api/matches/:id/simulate` |
+
+These accounts exist only for testing. Anyone can also sign up as a fan.
+
 ## Features
 
 - Home page with match cards for everyone: the live match as a scorebug updating ball by ball, earlier results below. Opening a match needs an account.

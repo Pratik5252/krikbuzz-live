@@ -61,18 +61,6 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
             onModeChange={(nextMode, email) => navigate(`/${nextMode}${query}`, { replace: true, state: { email } })}
             onSuccess={(user) => navigate(landingFor(user.role, params.get('next')), { replace: true })}
           />
-          <p className="mt-5 text-center text-caption text-ink-3">
-            Photo:{' '}
-            <a
-              href="https://www.flickr.com/photos/50453329@N00/125562747"
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-sm underline underline-offset-2 outline-none hover:text-ink-2 focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              Elliot and Emma
-            </a>
-            , CC BY 2.0
-          </p>
         </section>
       </div>
     </main>
