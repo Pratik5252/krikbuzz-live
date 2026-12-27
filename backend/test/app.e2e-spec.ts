@@ -24,6 +24,8 @@ process.env['SIMULATOR_ENABLED'] = 'false';
 // Never call the AI provider from tests, even with a key in .env.
 process.env['COMMENTARY_ENABLED'] = 'false';
 process.env['ASK_ENABLED'] = 'false';
+// Chat moderation runs its word list only, with no model call.
+process.env['MODERATION_ENABLED'] = 'false';
 
 // One app for the whole file: the Prisma client is a process-wide singleton,
 // and closing an app closes it.
@@ -561,7 +563,7 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
       .expect(404);
   });
 
-  it('chat: sign-in, 1-280 characters, live and history on /ws/chat, 5 messages in 10 s', async () => {
+  it('chat: sign-in, 1-280 characters, 422 for abuse, live and history on /ws/chat, 5 messages in 10 s', async () => {
     await request(app.getHttpServer())
       .post(`/api/matches/${matchId}/chat`)
       .send({ text: 'hi' })
@@ -599,17 +601,16 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
 
     await send('   ').expect(400);
     await send('x'.repeat(281)).expect(400);
-    await send('message 4').expect(201);
+    // Blocked by moderation: never stored, never sent.
+    const blocked = await send('you absolute b4stard').expect(422);
+    expect(blocked.body.message).toBe('That message breaks the chat rules');
     await send('message 5').expect(201);
     const limited = await send('one too many').expect(429);
     expect(Number(limited.headers['retry-after'])).toBeGreaterThan(0);
 
     await new Promise((r) => setTimeout(r, 200));
     socket.close();
-    expect(frames.slice(1).map((f) => f.message!.text)).toEqual([
-      'message 4',
-      'message 5',
-    ]);
+    expect(frames.slice(1).map((f) => f.message!.text)).toEqual(['message 5']);
 
     // With REDIS_URL set, the same messages are in the match's Redis list, newest first.
     const redis = app.get<RedisClient>(REDIS);
@@ -617,7 +618,7 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
       const kept = (await redis.lrange(chatKey(matchId), 0, -1)).map(
         (item) => (JSON.parse(item) as { text: string }).text,
       );
-      expect(kept).toEqual(['message 5', 'message 4', 'first!']);
+      expect(kept).toEqual(['message 5', 'first!']);
       expect(await redis.ttl(chatKey(matchId))).toBeGreaterThan(0);
     }
   });

@@ -2,7 +2,7 @@
 
 A real-time cricket match centre with AI. Fans follow an always-live demo match with a live scoreboard and ball-by-ball feed, predict the runs in the next over, climb a leaderboard, chat with other fans, and ask questions about the match.
 
-> Status: auth, the simulator with its admin page, the live feed with reconnect replay, and the live scoreboard and ball-by-ball screen are built. Predictions, chat and AI are next; their panels show sample data for now.
+> Status: auth, the simulator with its admin page, the live feed with reconnect replay, the scoreboard, predictions and leaderboard, moderated fan chat, AI commentary and Ask the match are built.
 
 ## Features
 
@@ -44,7 +44,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | POST | `/api/matches/:id/predictions` | Signed in: call the runs of the open over `{innings, over, bucket}`, bucket `0-5`, `6-10` or `11+`. 201; 409 when the over is not open or already called |
 | GET | `/api/matches/:id/predictions` | The over open for calls and, signed in, your own calls with their points |
 | GET | `/api/matches/:id/leaderboard` | Top 20 of the match's table, the number of fans in it and, signed in, your own rank |
-| POST | `/api/matches/:id/chat` | Signed in: send `{text}` (1-280 characters). 201; 409 after the match; 429 with `Retry-After` past 5 messages in 10 s |
+| POST | `/api/matches/:id/chat` | Signed in: send `{text}` (1-280 characters). 201; 409 after the match; 422 when moderation blocks it; 429 with `Retry-After` past 5 messages in 10 s; 503 with `Retry-After` when moderation cannot check it now |
 | GET | `/api/matches/:id/chat` | The latest messages of the match, oldest first |
 | POST | `/api/matches/:id/ask` | Signed in: `{question}` (1-300 characters). 200 `{answer}`, which is "The match data doesn't cover that." when the data cannot answer; 429 with `Retry-After` past 5 questions a minute; 503 when Ask is off, or with `Retry-After` while the models are busy |
 | POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
@@ -141,6 +141,22 @@ Ask runs on Groq by default, a provider commentary does not use, so questions ne
 | `ASK_ENABLED` | `false` | `true` turns Ask the match on (needs `GROQ_API_KEY` or `GEMINI_API_KEY`) |
 | `ASK_MODELS` | `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemma-4-31b-it` | Models for questions, tried in order; `groq:<model>` goes to Groq. Each Groq model has its own free daily quota, and Gemma on Google is the last resort |
 
+### Chat moderation (optional model layer)
+
+Every message is checked before anyone sees it, in two layers:
+
+1. A word list in code (English and Hindi in Latin letters) blocks obvious abuse at once with 422, without a model call. It matches whole words after undoing disguises (`f*ck`, `sh1t`, `fuuuck`, `f u c k`), so names such as Cummins are never caught.
+2. Every message that passes goes to the moderation models, whose verdict is final: blocked messages get 422 and are never stored or sent.
+
+The fan waits for the verdict, so a message is never shown and then taken back. When no model can answer, the message is refused with 503 and `Retry-After` instead of being let through unchecked; the text stays in the fan's input. Verdicts are cached by text, so repeated messages cost one call. Without `MODERATION_ENABLED=true` only the word list runs.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MODERATION_ENABLED` | `false` | `true` turns the model layer on (needs `GROQ_API_KEY` or `GEMINI_API_KEY`) |
+| `MODERATION_MODELS` | `groq:openai/gpt-oss-safeguard-20b,gemini-3.1-flash-lite,groq:openai/gpt-oss-20b` | Models for chat checks, tried in order. Each model gets 2.5 s, within 5 s in all |
+
+On free tiers the model quota caps how many messages a minute chat can accept: past it, fans get 503 until a model frees up.
+
 ### WebSocket messages
 
 Balls arrive as `type: "ball"`:
@@ -190,6 +206,6 @@ Redeploy after a push with `deploy/deploy.sh` (pull, rebuild, restart). The API 
 | `FRONTEND_ORIGIN` | The Vercel URL, allowed by CORS |
 | `DATABASE_URL`, `JWT_SECRET` | As in `backend/.env` |
 | `REDIS_PASSWORD` | Password for the Redis container, which is not reachable from outside |
-| AI variables | As in `backend/.env`; optional |
+| AI variables | As in `backend/.env`; optional (`ASK_*`, `COMMENTARY_*`, `MODERATION_*`) |
 
 Compose sets `TRUST_PROXY_HOPS=1` so rate limits see the client's address behind Caddy. On Vercel, set the project root to `frontend`, `VITE_API_URL=https://<API_HOST>` and `VITE_WS_URL=wss://<API_HOST>/ws`, and point the `/api/auth` rewrite in `frontend/vercel.json` at the same host.

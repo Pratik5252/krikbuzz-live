@@ -5,6 +5,7 @@ import { ChatGateway } from './chat.gateway.js';
 import { ChatController } from './controllers/chat.controller.js';
 import { ChatHubService } from './services/chat-hub.service.js';
 import { ChatService } from './services/chat.service.js';
+import { ModerationService } from './services/moderation.service.js';
 import { MemoryChatStore } from './services/memory-chat.store.js';
 import { RedisChatStore } from './services/redis-chat.store.js';
 import { CHAT_STORE, type ChatStore } from './types/chat.types.js';
@@ -15,7 +16,7 @@ function historySize(): number {
   return Number.isInteger(value) && value > 0 ? value : 100;
 }
 
-/** Fan chat: the send route, the chat socket and the bounded history. */
+/** Fan chat: the send route with moderation, the chat socket and the bounded history. */
 @Module({
   imports: [MatchesModule],
   controllers: [ChatController],
@@ -32,6 +33,7 @@ function historySize(): number {
       },
     },
     ChatHubService,
+    ModerationService,
     ChatService,
     ChatGateway,
   ],

@@ -34,6 +34,10 @@ function sendError(error: unknown): string {
       return 'That message breaks the chat rules, so it wasn’t sent.'
     case 429:
       return 'That’s 5 messages in 10 seconds. Wait a few seconds, then send again.'
+    case 503:
+      return error.retryAfterS
+        ? `Messages can’t be checked right now. Your message is still in the box: send it again in ${error.retryAfterS} s.`
+        : 'Messages can’t be checked right now. Your message is still in the box: send it again shortly.'
     default:
       return 'Your message didn’t send. Try again.'
   }
