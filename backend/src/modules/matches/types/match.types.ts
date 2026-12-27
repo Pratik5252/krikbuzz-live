@@ -154,4 +154,6 @@ export interface CommentaryFrame {
 export type LiveEvent =
   | { kind: 'ball'; matchId: string; slug: string; event: BallEvent }
   | { kind: 'completed'; view: MatchView }
-  | { kind: 'commentary'; slug: string; frame: CommentaryFrame };
+  | { kind: 'commentary'; slug: string; frame: CommentaryFrame }
+  /** A frame for every socket of the match, signed in or not, such as an innings summary. */
+  | { kind: 'frame'; matchId: string; slug: string; frame: { type: string } };

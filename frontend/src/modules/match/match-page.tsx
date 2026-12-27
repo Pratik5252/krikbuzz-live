@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type Ref } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { MessageCircleQuestion, MessagesSquare, PanelRightOpen, Radio, Trophy } from 'lucide-react'
+import { MessageCircleQuestion, MessagesSquare, PanelRightOpen, Radio, Star, Trophy } from 'lucide-react'
 import { Tabs } from 'radix-ui'
 import { AppHeader } from '@/components/app-header'
 import { Button } from '@/components/ui/button'
@@ -9,6 +9,7 @@ import { ApiError } from '@/lib/api'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
 import { getAuthState, useAuth } from '@/modules/auth/auth-store'
 import { AskPanel } from './ask-panel'
+import { HighlightsPanel } from './innings-summary'
 import { BallFeed, BallFeedSkeleton } from './ball-feed'
 import { CallOverCard, CallOverCardSkeleton, CallOverDock, CallOverDockSkeleton, type CurrentOver } from './call-over-card'
 import { ChatPanel } from './chat-panel'
@@ -48,9 +49,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CHAT_OPEN_KEY = 'krikbuzz.chatOpen'
 
 /** Mobile views, one per bottom-bar tab. */
-type Tab = 'live' | 'table' | 'chat' | 'ask'
+type Tab = 'live' | 'table' | 'chat' | 'highlights' | 'ask'
 /** Wide-screen views of the main column. */
-type MainTab = 'live' | 'ask'
+type MainTab = 'live' | 'highlights' | 'ask'
 
 /** "1-8": which over a pending call or its error belongs to. */
 const overKey = (over: OpenOver) => `${over.innings}-${over.over}`
@@ -270,6 +271,14 @@ function MatchPage() {
     />
   )
   const askPanel = <AskPanel matchId={matchId} />
+  // Innings whose last ball is in, newest first, like the feed.
+  const finished = feedBalls
+    .filter((b) => b.inningsEnd)
+    .map((b) => b.innings)
+    .reverse()
+  const highlightsPanel = (
+    <HighlightsPanel matchId={matchId} finished={finished} battingShort={battingShort} loading={balls.isPending} />
+  )
   // Messages from other fans since the chat was folded away, for the badge on the strip.
   const unread = chatOpen ? 0 : chat.messages.filter((m) => m.userId !== userId && Date.parse(m.createdAt) > chatClosedAt).length
 
@@ -316,6 +325,7 @@ function MatchPage() {
               className="flex h-11 shrink-0 gap-1 border-b border-border pr-[calc(max(0.5rem,calc((100%_-_var(--stage-offset)_-_48rem)/2))_+_var(--stage-offset))] pl-[max(0.5rem,calc((100%_-_var(--stage-offset)_-_48rem)/2))]"
             >
               <ViewTab value="live" icon={<Radio />} label="Live" />
+              <ViewTab value="highlights" icon={<Star />} label="Highlights" />
               <ViewTab value="ask" icon={<MessageCircleQuestion />} label="Ask the match" />
             </Tabs.List>
             {/* Both views stay mounted, so the feed keeps its place and Ask keeps its answers. */}
@@ -326,6 +336,12 @@ function MatchPage() {
               className="min-h-0 flex-1 overflow-y-auto pr-(--stage-offset) outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-[state=inactive]:hidden data-[state=active]:animate-view-in"
             >
               <div className="mx-auto w-full max-w-3xl">{feed}</div>
+            </Tabs.Content>
+            <Tabs.Content
+              value="highlights"
+              className="min-h-0 flex-1 overflow-y-auto pr-(--stage-offset) outline-none data-[state=active]:animate-view-in"
+            >
+              <div className="mx-auto w-full max-w-3xl">{highlightsPanel}</div>
             </Tabs.Content>
             <Tabs.Content
               value="ask"
@@ -358,6 +374,9 @@ function MatchPage() {
             <Tabs.Content value="chat" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
               {chatPanel}
             </Tabs.Content>
+            <Tabs.Content value="highlights" className="min-h-0 flex-1 overflow-y-auto outline-none data-[state=active]:animate-view-in">
+              {highlightsPanel}
+            </Tabs.Content>
             <Tabs.Content value="ask" forceMount className="flex min-h-0 flex-1 flex-col outline-none data-[state=inactive]:hidden data-[state=active]:animate-view-in">
               {askPanel}
             </Tabs.Content>
@@ -374,6 +393,7 @@ const BOTTOM_TABS = [
   { value: 'live', label: 'Live', icon: Radio },
   { value: 'table', label: 'Table', icon: Trophy },
   { value: 'chat', label: 'Chat', icon: MessagesSquare },
+  { value: 'highlights', label: 'Highlights', icon: Star },
   { value: 'ask', label: 'Ask', icon: MessageCircleQuestion },
 ] as const
 
@@ -382,7 +402,7 @@ function BottomBar() {
   return (
     <Tabs.List
       aria-label="Match"
-      className="grid shrink-0 grid-cols-4 border-t border-border bg-stand pb-[env(safe-area-inset-bottom)]"
+      className="grid shrink-0 grid-cols-5 border-t border-border bg-stand pb-[env(safe-area-inset-bottom)]"
     >
       {BOTTOM_TABS.map(({ value, label, icon: Icon }) => (
         <Tabs.Trigger

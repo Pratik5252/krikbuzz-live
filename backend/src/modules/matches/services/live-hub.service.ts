@@ -15,7 +15,7 @@ export type LiveSocket = RoomSocket;
 /** A frame held back while its socket replays. */
 type Queued =
   | { kind: 'ball'; seq: number; data: string }
-  | { kind: 'commentary'; data: string };
+  | { kind: 'frame'; data: string };
 
 /** One connected fan. */
 interface Subscriber {
@@ -75,6 +75,11 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
       } else if (event.kind === 'commentary') {
         this.publishCommentary(
           [roomFor(event.frame.matchId, true), roomFor(event.slug, false)],
+          JSON.stringify(event.frame),
+        );
+      } else if (event.kind === 'frame') {
+        this.publishFrame(
+          [roomFor(event.matchId, true), roomFor(event.slug, false)],
           JSON.stringify(event.frame),
         );
       }
@@ -180,6 +185,17 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
+  /**
+   * Sends a frame to every socket in the given rooms, opted in or not. Not
+   * deduplicated by seq: it is not part of the ball stream.
+   */
+  publishFrame(rooms: readonly string[], data: string): void {
+    for (const room of rooms) {
+      for (const subscriber of this.rooms.get(room) ?? [])
+        this.queueOrSend(subscriber, data);
+    }
+  }
+
   /** Open sockets, for logs and tests. */
   get connections(): number {
     return this.bySocket.size;
@@ -195,7 +211,7 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
 
   private queueOrSend(subscriber: Subscriber, data: string): void {
     if (subscriber.mode === 'replaying')
-      subscriber.buffer.push({ kind: 'commentary', data });
+      subscriber.buffer.push({ kind: 'frame', data });
     else this.sendFrame(subscriber, data);
   }
 

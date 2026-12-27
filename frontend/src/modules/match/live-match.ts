@@ -193,6 +193,35 @@ export function mergeBalls(current: BallEvent[] | undefined, incoming: BallEvent
   return fresh.length ? [...list, ...fresh] : list
 }
 
+/** The AI summary of a finished innings: one sentence and three highlights. */
+export interface InningsSummary {
+  matchId: string
+  innings: number
+  summary: string
+  highlights: string[]
+  createdAt: string
+}
+
+/** Pushed on `/ws` once a summary is written. */
+export interface InningsSummaryFrame extends InningsSummary {
+  type: 'innings-summary'
+}
+
+/** A summary never changes once written, so it is fetched once and kept. */
+export const inningsSummaryQuery = (matchId: string, innings: number) =>
+  queryOptions({
+    queryKey: ['innings-summary', matchId, innings],
+    queryFn: async () =>
+      (
+        await apiRequest<{ summary: InningsSummary }>(
+          `${API_URL}/api/matches/${encodeURIComponent(matchId)}/innings/${innings}/summary`,
+        )
+      ).summary,
+    staleTime: Infinity,
+    // The server already waited for an attempt; asking again at once would only hit its cooldown.
+    retry: false,
+  })
+
 /** A ball's AI line as the live socket sends it, after the ball itself. */
 export interface CommentaryFrame {
   type: 'commentary'
@@ -235,6 +264,8 @@ export interface Ball {
   ai: boolean
   /** Team score after the ball. */
   score: { runs: number; wickets: number }
+  /** True for the ball that ended its innings. */
+  inningsEnd: boolean
 }
 
 function kindOf(e: BallEvent): BallKind {
@@ -271,6 +302,7 @@ export function toBall(e: BallEvent): Ball {
     commentary: e.commentary ?? (e.text.startsWith(`${e.overBall} `) ? e.text.slice(e.overBall.length + 1) : e.text),
     ai: e.commentary !== null,
     score: { runs: e.score.runs, wickets: e.score.wickets },
+    inningsEnd: e.inningsComplete,
   }
 }
 

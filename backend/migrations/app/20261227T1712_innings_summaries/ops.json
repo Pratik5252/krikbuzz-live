@@ -1,0 +1,200 @@
+[
+  {
+    "id": "table.innings_summaries",
+    "label": "Create table \"innings_summaries\"",
+    "summary": "Creates table \"innings_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "innings_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"innings_summaries\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"innings_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"innings_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"innings_summaries\"",
+        "sql": "CREATE TABLE \"public\".\"innings_summaries\" (\n  \"created_at\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"highlights\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"innings_number\" int4 NOT NULL,\n  \"match_id\" uuid NOT NULL,\n  \"model\" text NOT NULL,\n  \"summary\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"innings_summaries\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"innings_summaries\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"innings_summaries\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.innings_summaries.innings_summaries_match_id_innings_number_key",
+    "label": "Add unique constraint on \"innings_summaries\" (match_id, innings_number)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "innings_summaries_match_id_innings_number_key",
+        "table": "innings_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"innings_summaries_match_id_innings_number_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "innings_summaries_match_id_innings_number_key",
+          "public",
+          "\"public\".\"innings_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"innings_summaries_match_id_innings_number_key\" on \"innings_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"innings_summaries_match_id_innings_number_key\"",
+        "sql": "ALTER TABLE \"public\".\"innings_summaries\" ADD CONSTRAINT \"innings_summaries_match_id_innings_number_key\" UNIQUE (\"match_id\", \"innings_number\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"innings_summaries_match_id_innings_number_key\" exists on (match_id, innings_number)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "innings_summaries_match_id_innings_number_key",
+          "public",
+          "\"public\".\"innings_summaries\"",
+          "u",
+          "[\"match_id\",\"innings_number\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.innings_summaries.innings_summaries_match_id_idx_105a9a80",
+    "label": "Create index \"innings_summaries_match_id_idx_105a9a80\" on \"innings_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "innings_summaries_match_id_idx_105a9a80",
+        "table": "innings_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"innings_summaries_match_id_idx_105a9a80\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"innings_summaries_match_id_idx_105a9a80\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"innings_summaries_match_id_idx_105a9a80\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"innings_summaries_match_id_idx_105a9a80\"",
+        "sql": "CREATE INDEX \"innings_summaries_match_id_idx_105a9a80\" ON \"public\".\"innings_summaries\" (\"match_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"innings_summaries_match_id_idx_105a9a80\" exists on \"innings_summaries\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND ((\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND (SELECT coalesce(jsonb_agg(key_option.option ORDER BY key_option.position), '[]'::jsonb) FROM unnest(\"i\".\"indoption\"::int2[]) WITH ORDINALITY AS key_option(option, position)) = ($7)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"innings_summaries_match_id_idx_105a9a80\"",
+          "i",
+          "I",
+          "\"public\".\"innings_summaries\"",
+          "btree",
+          "[\"match_id\"]",
+          "[0]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.innings_summaries.innings_summaries_match_id_fkey",
+    "label": "Add foreign key \"innings_summaries_match_id_fkey\" on \"innings_summaries\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "innings_summaries_match_id_fkey",
+        "table": "innings_summaries"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"innings_summaries_match_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "innings_summaries_match_id_fkey",
+          "public",
+          "\"public\".\"innings_summaries\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"innings_summaries_match_id_fkey\" on \"innings_summaries\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"innings_summaries_match_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"innings_summaries\"\nADD CONSTRAINT \"innings_summaries_match_id_fkey\"\nFOREIGN KEY (\"match_id\")\nREFERENCES \"public\".\"matches\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"innings_summaries_match_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "innings_summaries_match_id_fkey",
+          "public",
+          "\"public\".\"innings_summaries\"",
+          "f",
+          "[\"match_id\"]",
+          "\"public\".\"matches\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]

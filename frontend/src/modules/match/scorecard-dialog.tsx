@@ -4,6 +4,7 @@ import { Tabs } from 'radix-ui'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { InningsSummaryCard } from './innings-summary'
 import { scorecardQuery, type InningsCard } from './scorecard'
 
 interface ScorecardDialogProps {
@@ -77,7 +78,7 @@ export function ScorecardDialog({ matchId, lastSeq, open, onOpenChange }: Scorec
             </Tabs.List>
             {innings.map((inn) => (
               <Tabs.Content key={inn.number} value={String(inn.number)} className="min-h-0 overflow-y-auto outline-none">
-                <InningsPanel inn={inn} />
+                <InningsPanel matchId={matchId} inn={inn} />
               </Tabs.Content>
             ))}
           </Tabs.Root>
@@ -93,7 +94,7 @@ const TH_LEFT = `${TH_BASE} text-left`
 const TD = 'px-2 py-2 text-right tabular-nums text-ink-2'
 
 /** One innings: batting, extras and total, still to bat, fall of wickets, bowling, phases. */
-function InningsPanel({ inn }: { inn: InningsCard }) {
+function InningsPanel({ matchId, inn }: { matchId: string; inn: InningsCard }) {
   const onStrike = inn.current?.striker
   const notBatted = inn.yetToBat ?? inn.didNotBat ?? []
   const extras = [
@@ -105,6 +106,7 @@ function InningsPanel({ inn }: { inn: InningsCard }) {
 
   return (
     <div className="flex flex-col gap-5 px-2 py-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:px-4">
+      {inn.complete && <InningsSummaryCard matchId={matchId} innings={inn.number} batting={inn.batting} />}
       <table className="w-full text-sm">
         <caption className="sr-only">
           {inn.batting} batting, {inn.score} in {inn.overs} overs

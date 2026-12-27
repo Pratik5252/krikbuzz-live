@@ -15,9 +15,11 @@ class FakeSocket implements LiveSocket {
   log: string[] = [];
   terminated = false;
   send(data: string): void {
-    const frame = JSON.parse(data) as BallEvent | CommentaryFrame;
+    const frame = JSON.parse(data) as BallEvent | CommentaryFrame | { type: 'innings-summary'; innings: number };
     if (frame.type === 'commentary') {
       this.log.push(`line:${frame.ballSeq}`);
+    } else if (frame.type === 'innings-summary') {
+      this.log.push(`summary:${frame.innings}`);
     } else {
       this.sent.push(frame.seq);
       this.log.push(`ball:${frame.seq}`);
@@ -109,6 +111,30 @@ describe('LiveHubService replay', () => {
     expect(gone.sent).toEqual([]);
     expect(slow.terminated).toBe(true);
     expect(hub.connections).toBe(0);
+  });
+});
+
+describe('LiveHubService frames for every socket', () => {
+  it('sends an innings summary to every socket of the match, opted in or not, held during a replay', () => {
+    const { hub, publish } = setup();
+    const live = new FakeSocket();
+    const alias = new FakeSocket();
+    const replaying = new FakeSocket();
+    const other = new FakeSocket();
+    hub.join(live, roomFor('m1', true), 0);
+    hub.join(alias, roomFor('demo', false), 0);
+    hub.join(other, roomFor('m2', true), 0);
+    for (const s of [live, alias, other]) hub.completeReplay(s, []);
+    hub.join(replaying, roomFor('m1', true), 0);
+    publish(60);
+    const bus = (hub as unknown as { bus: MatchEventsService }).bus;
+    bus.publish({ kind: 'frame', matchId: 'm1', slug: 'demo', frame: { type: 'innings-summary', innings: 1 } as never });
+    expect(live.log).toEqual(['ball:60', 'summary:1']);
+    expect(alias.log).toEqual(['ball:60', 'summary:1']);
+    expect(other.log).toEqual([]);
+    expect(replaying.log).toEqual([]);
+    hub.completeReplay(replaying, []);
+    expect(replaying.log).toEqual(['ball:60', 'summary:1']);
   });
 });
 

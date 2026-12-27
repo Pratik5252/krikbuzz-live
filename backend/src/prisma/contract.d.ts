@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'d9b43b8cb83ce8141666cf3654f86bd3070defff23ed4c8094092958c0e10744'>;
+  StorageHashBase<'c22351da99c115c6d27db5ab6a762bd487f38420fb004e52e22bca00dfe0a826'>;
 export type ExecutionHash =
-  ExecutionHashBase<'517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0'>;
+  ExecutionHashBase<'8e8869033efbb46807613c9e1ec6e72bef4daefb3e5223b594f8b55ca78f1fcc'>;
 export type ProfileHash =
   ProfileHashBase<'920532fde7341fbe4f5288c999ab3fa01252b7c83634ff4234ad3e8c751e2cc7'>;
 
@@ -473,6 +473,17 @@ export namespace Models {
     overs: public_Over[];
     readonly [RelationKeys]?: 'balls' | 'battingTeam' | 'bowlingTeam' | 'match' | 'overs';
   };
+  export type public_InningsSummary = {
+    createdAt: FieldOutputTypes['public']['InningsSummary']['createdAt'];
+    highlights: FieldOutputTypes['public']['InningsSummary']['highlights'];
+    id: FieldOutputTypes['public']['InningsSummary']['id'];
+    inningsNumber: FieldOutputTypes['public']['InningsSummary']['inningsNumber'];
+    matchId: FieldOutputTypes['public']['InningsSummary']['matchId'];
+    model: FieldOutputTypes['public']['InningsSummary']['model'];
+    summary: FieldOutputTypes['public']['InningsSummary']['summary'];
+    match: public_Match;
+    readonly [RelationKeys]?: 'match';
+  };
   export type public_Match = {
     createdAt: FieldOutputTypes['public']['Match']['createdAt'];
     format: FieldOutputTypes['public']['Match']['format'];
@@ -487,6 +498,7 @@ export namespace Models {
     balls: public_BallRecord[];
     chatMessages: public_ChatMessage[];
     innings: public_Innings[];
+    inningsSummaries: public_InningsSummary[];
     matchScores: public_MatchScore[];
     predictions: public_Prediction[];
     resultTeam: public_Team | null;
@@ -497,6 +509,7 @@ export namespace Models {
       | 'balls'
       | 'chatMessages'
       | 'innings'
+      | 'inningsSummaries'
       | 'matchScores'
       | 'predictions'
       | 'resultTeam'
@@ -628,6 +641,7 @@ export declare const models: {
     BallRecord: Models.public_BallRecord;
     ChatMessage: Models.public_ChatMessage;
     Innings: Models.public_Innings;
+    InningsSummary: Models.public_InningsSummary;
     Match: Models.public_Match;
     MatchScore: Models.public_MatchScore;
     Over: Models.public_Over;
@@ -1164,6 +1178,78 @@ type ContractBase = Omit<
                   readonly source: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'innings';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly innings_summaries: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly default: { readonly kind: 'function'; readonly expression: 'now()' };
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly highlights: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly innings_number: {
+                  readonly dataType: 'pg/int4';
+                  readonly codecId: 'pg/int4@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly model: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly summary: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['match_id', 'innings_number'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'innings_summaries_match_id_idx_105a9a80';
+                  readonly prefix: 'innings_summaries_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'innings_summaries';
                     readonly columns: readonly ['match_id'];
                   };
                   readonly target: {
@@ -2034,6 +2120,10 @@ type ContractBase = Omit<
       readonly model: 'ChatMessage';
     };
     readonly innings: { readonly namespace: 'public' & NamespaceId; readonly model: 'Innings' };
+    readonly innings_summaries: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'InningsSummary';
+    };
     readonly match_scores: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'MatchScore';
@@ -2460,6 +2550,69 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly InningsSummary: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly highlights: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly inningsNumber: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
+              };
+              readonly matchId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly model: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly summary: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+            };
+            readonly relations: {
+              readonly match: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['matchId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'innings_summaries';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly highlights: { readonly column: 'highlights' };
+                readonly id: { readonly column: 'id' };
+                readonly inningsNumber: { readonly column: 'innings_number' };
+                readonly matchId: { readonly column: 'match_id' };
+                readonly model: { readonly column: 'model' };
+                readonly summary: { readonly column: 'summary' };
+              };
+            };
+          };
           readonly Match: {
             readonly fields: {
               readonly createdAt: {
@@ -2538,6 +2691,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'Innings';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['matchId'];
+                };
+              };
+              readonly inningsSummaries: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'InningsSummary';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -3511,6 +3675,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'innings';
             readonly field: 'updated_at';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'innings_summaries';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

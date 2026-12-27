@@ -28,7 +28,7 @@ interface BowlingRow {
   economy: number;
 }
 
-interface InningsCard {
+export interface InningsCard {
   number: 1 | 2;
   batting: string;
   bowling: string;

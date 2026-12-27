@@ -27,6 +27,7 @@ process.env['COMMENTARY_ENABLED'] = 'false';
 process.env['ASK_ENABLED'] = 'false';
 // Chat moderation runs its word list only, with no model call.
 process.env['MODERATION_ENABLED'] = 'false';
+process.env['SUMMARY_ENABLED'] = 'false';
 
 // One app for the whole file: the Prisma client is a process-wide singleton,
 // and closing an app closes it.
@@ -628,6 +629,14 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
       expect(kept).toEqual(['message 5', 'first!']);
       expect(await redis.ttl(chatKey(matchId))).toBeGreaterThan(0);
     }
+  });
+
+  it('innings summary: 400 for a bad innings, 404 while in play or for an unknown match', async () => {
+    const path = (n: string, id = matchId) => `/api/matches/${id}/innings/${n}/summary`;
+    await request(app.getHttpServer()).get(path('3')).expect(400);
+    await request(app.getHttpServer()).get(path('x')).expect(400);
+    await request(app.getHttpServer()).get(path('1')).expect(404);
+    await request(app.getHttpServer()).get(path('1', 'no-such-match')).expect(404);
   });
 
   it('WS /ws/chat closes with 4404 for an unknown match', async () => {

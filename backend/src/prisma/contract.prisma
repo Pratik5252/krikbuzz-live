@@ -196,6 +196,7 @@ model Match {
   predictions Prediction[]
   matchScores MatchScore[]
   chatMessages ChatMessage[]
+  inningsSummaries InningsSummary[]
 
   // At most one live match per slug; many live matches with different slugs.
   @@index([slug], where: sql`(status = 'LIVE')`, unique: true, name: "matches_live_slug_key")
@@ -326,4 +327,22 @@ model ChatMessage {
 
   @@index([matchId, createdAt, id]) // a match's chat in send order
   @@map("chat_messages")
+}
+
+// The AI summary of a finished innings: one sentence and three highlights,
+// written once from facts picked in code. A failed attempt stores nothing, so
+// the next read can try again.
+model InningsSummary {
+  id            Uuid     @id @onCreate(uuid(7))
+  matchId       Uuid     @map("match_id")
+  inningsNumber Int      @map("innings_number") // 1 or 2
+  summary       String
+  highlights    String // three lines, joined by newlines
+  model         String // the model that wrote it
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id])
+
+  @@unique([matchId, inningsNumber]) // written once per innings
+  @@map("innings_summaries")
 }

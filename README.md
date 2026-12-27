@@ -13,6 +13,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 - Over predictions with a live leaderboard.
 - Fan chat with rate limiting and AI moderation.
 - AI commentary on the balls that matter (fours, sixes, wickets, the last ball of each over, the end of an innings) while at least one signed-in fan is watching; every other ball shows a line built from its own data. Lines are generated once, stored with the ball and sent on the live socket.
+- AI innings summary: when an innings ends, one sentence and three highlights, written once from facts picked in code and shown in the Highlights tab and the scorecard.
 - "Ask the match": signed-in fans ask questions and get answers built only from the match's stored data; a question the data cannot answer gets a plain refusal, and an answer with a number the data does not hold is never shown.
 
 ## Stack
@@ -21,7 +22,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 
 ## Documentation
 
-- [Architecture](docs/architecture.md): components, data flow and diagrams.
+- [Architecture](ARCHITECTURE.md): components, data flow and diagrams.
 - [Decisions](docs/decisions.md): every architecture decision with its reasoning and trade-offs.
 
 ## API
@@ -47,6 +48,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | POST | `/api/matches/:id/chat` | Signed in: send `{text}` (1-280 characters). 201; 409 after the match; 422 when moderation blocks it; 429 with `Retry-After` past 5 messages in 10 s; 503 with `Retry-After` when moderation cannot check it now |
 | GET | `/api/matches/:id/chat` | The latest messages of the match, oldest first |
 | POST | `/api/matches/:id/ask` | Signed in: `{question}` (1-300 characters). 200 `{answer}`, which is "The match data doesn't cover that." when the data cannot answer; 429 with `Retry-After` past 5 questions a minute; 503 when Ask is off, or with `Retry-After` while the models are busy |
+| GET | `/api/matches/:id/innings/:n/summary` | The AI summary of innings `n` (1 or 2): `{summary: {matchId, innings, summary, highlights, createdAt}}`. 400 for another `n`; 404 while the innings is in play or for an unknown match; 503 with `Retry-After` when no summary could be written yet, without it when summaries are off |
 | POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
 | POST | `/api/matches/:id/simulate` | Admin only: `{action: start \| stop \| restart, format?, minDelayMs?, maxDelayMs?}`; an empty body starts the match |
 
@@ -160,6 +162,21 @@ Ask runs on Groq by default, a provider commentary does not use, so questions ne
 | `ASK_ENABLED` | `false` | `true` turns Ask the match on (needs `GROQ_API_KEY` or `GEMINI_API_KEY`) |
 | `ASK_MODELS` | `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemma-4-31b-it` | Models for questions, tried in order; `groq:<model>` goes to Groq. Each Groq model has its own free daily quota, and Gemma on Google is the last resort |
 
+### Innings summary (optional)
+
+When a ball ends an innings, the backend writes a summary of it:
+
+1. Code picks the facts from the scorecard: total, overs, run rate, boundaries, extras, the top two batters, the best bowling, the biggest over, the top partnership, runs per phase, and the target or result.
+2. The model gets only those facts and writes one sentence and three highlights in a fixed format.
+3. The reply is checked: exactly three highlights, short lines, and every number must appear in the facts. A reply that fails is not stored.
+
+A summary is stored once per innings and never regenerated; every fan reads the same text. It is sent on the live socket as an `innings-summary` frame and can be read any time from `GET /api/matches/:id/innings/:n/summary`. If writing it failed, the first fan to open it starts a new attempt, at most once a minute per innings.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SUMMARY_ENABLED` | `false` | `true` turns innings summaries on (needs `GROQ_API_KEY` or `GEMINI_API_KEY`) |
+| `SUMMARY_MODELS` | `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemma-4-31b-it` | Models for summaries, tried in order. Each model gets 6 s, within 15 s in all |
+
 ### Chat moderation (optional model layer)
 
 Every message is checked before anyone sees it, in two layers:
@@ -203,6 +220,14 @@ After a client sends `{"type":"commentary","token":"<access token>"}`, it also r
 
 `ballSeq` names the ball; these frames carry no `seq`, so they never change the ball order. The first opt-in also sends the line of the `since` ball, which a client may have missed while disconnected. The client sends the message again with a fresh token before the old one expires (15 minutes).
 
+When an innings summary is written, every socket of the match receives it once:
+
+```json
+{ "type": "innings-summary", "matchId": "…", "innings": 1, "summary": "…", "highlights": ["…", "…", "…"], "createdAt": "…" }
+```
+
+It carries no `seq` either, and a reconnecting client reads a summary it missed over HTTP.
+
 For migrations against hosted Supabase, put its session-pooler URL in `backend/.env` as `DIRECT_URL` and pass it with `pnpm prisma db migrate --db`. Keep `DATABASE_URL` there pointed at local Postgres. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).
 
 ## Deploying
@@ -225,7 +250,7 @@ Redeploy after a push with `deploy/deploy.sh` (pull, rebuild, restart). The API 
 | `FRONTEND_ORIGIN` | The Vercel URL, allowed by CORS |
 | `DATABASE_URL`, `JWT_SECRET` | As in `backend/.env` |
 | `REDIS_PASSWORD` | Password for the Redis container, which is not reachable from outside |
-| AI variables | As in `backend/.env`; optional (`ASK_*`, `COMMENTARY_*`, `MODERATION_*`) |
+| AI variables | As in `backend/.env`; optional (`ASK_*`, `COMMENTARY_*`, `MODERATION_*`, `SUMMARY_*`) |
 
 Compose sets `TRUST_PROXY_HOPS=1` so rate limits see the client's address behind Caddy. On Vercel, set the project root to `frontend`, `VITE_API_URL=https://<API_HOST>` and `VITE_WS_URL=wss://<API_HOST>/ws`, and point the `/api/auth` rewrite in `frontend/vercel.json` at the same host.
 

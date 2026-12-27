@@ -11,7 +11,15 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { getFreshAccessToken } from '@/modules/auth/auth-store'
-import { applyCommentary, ballsQuery, mergeBalls, type BallEvent, type CommentaryFrame } from './live-match'
+import {
+  applyCommentary,
+  ballsQuery,
+  inningsSummaryQuery,
+  mergeBalls,
+  type BallEvent,
+  type CommentaryFrame,
+  type InningsSummaryFrame,
+} from './live-match'
 
 /** `connecting` first time, `live` once open, `reconnecting` after a drop, `closed` when there is nothing more to follow. */
 export type FeedStatus = 'connecting' | 'live' | 'reconnecting' | 'closed'
@@ -100,13 +108,19 @@ export function useLiveFeed(matchId: string | undefined, enabled: boolean, signe
         if (signedIn) void optIn(ws)
       }
       ws.onmessage = (message) => {
-        let parsed: BallEvent | CommentaryFrame
+        let parsed: BallEvent | CommentaryFrame | InningsSummaryFrame
         try {
-          parsed = JSON.parse(String(message.data)) as BallEvent | CommentaryFrame
+          parsed = JSON.parse(String(message.data)) as BallEvent | CommentaryFrame | InningsSummaryFrame
         } catch {
           return
         }
         const frame = parsed
+        if (frame.type === 'innings-summary') {
+          // Written once, so the frame fills every summary card for that innings without a fetch.
+          const { type: _type, ...summary } = frame
+          queryClient.setQueryData(inningsSummaryQuery(matchId, frame.innings).queryKey, summary)
+          return
+        }
         if (frame.type === 'commentary') {
           // Its ball came first on this socket; make sure it is in the list before the line lands on it.
           if (pending.length) {
