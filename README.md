@@ -102,7 +102,7 @@ On startup the backend resumes every live match from its stored balls and starts
 
 ### Redis (optional)
 
-Chat keeps the latest `CHAT_HISTORY_SIZE` messages per match (default 100). With `REDIS_URL` set they live in Redis, shared by every instance and kept across a deploy; without it, or while Redis is down, they live in the API's memory and chat keeps working. Locally, add `REDIS_URL=redis://localhost:6378` to `backend/.env` to use the Redis from `docker compose`. In production `REDIS_URL` carries a password (`rediss://` for TLS) and belongs only in the host's environment; keep the Redis port closed to the internet.
+Every chat message is stored for good in Postgres (`chat_messages`). If the insert fails it waits in a retry queue (a Redis list, or memory when Redis is down too) and is stored once the database answers, still in send order and never twice. On top of that, chat keeps the latest `CHAT_HISTORY_SIZE` messages per match (default 100) for the chat socket's opening history. With `REDIS_URL` set they live in Redis, shared by every instance and kept across a deploy; without it, or while Redis is down, they live in the API's memory and chat keeps working. Locally, add `REDIS_URL=redis://localhost:6378` to `backend/.env` to use the Redis from `docker compose`. In production `REDIS_URL` carries a password (`rediss://` for TLS) and belongs only in the host's environment; keep the Redis port closed to the internet.
 
 ### AI commentary (optional)
 
@@ -209,3 +209,7 @@ Redeploy after a push with `deploy/deploy.sh` (pull, rebuild, restart). The API 
 | AI variables | As in `backend/.env`; optional (`ASK_*`, `COMMENTARY_*`, `MODERATION_*`) |
 
 Compose sets `TRUST_PROXY_HOPS=1` so rate limits see the client's address behind Caddy. On Vercel, set the project root to `frontend`, `VITE_API_URL=https://<API_HOST>` and `VITE_WS_URL=wss://<API_HOST>/ws`, and point the `/api/auth` rewrite in `frontend/vercel.json` at the same host.
+
+## Credits
+
+The sign-in and sign-up background is ["Cricket at Night"](https://www.flickr.com/photos/50453329@N00/125562747) by Elliot and Emma, used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). It is darkened by an overlay in the app.

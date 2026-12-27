@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { REDIS, type RedisClient } from '../../core/redis/redis.constants.js';
 import { MatchesModule } from '../matches/matches.module.js';
 import { ChatGateway } from './chat.gateway.js';
+import { ChatMessagesRepository } from './chat-messages.repository.js';
 import { ChatController } from './controllers/chat.controller.js';
+import { ChatArchiveService } from './services/chat-archive.service.js';
 import { ChatHubService } from './services/chat-hub.service.js';
 import { ChatService } from './services/chat.service.js';
 import { ModerationService } from './services/moderation.service.js';
@@ -34,6 +36,8 @@ function historySize(): number {
     },
     ChatHubService,
     ModerationService,
+    ChatMessagesRepository,
+    ChatArchiveService,
     ChatService,
     ChatGateway,
   ],

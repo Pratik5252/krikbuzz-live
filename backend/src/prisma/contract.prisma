@@ -88,6 +88,7 @@ model User {
   authSessions  AuthSession[]
   predictions   Prediction[]
   matchScores   MatchScore[]
+  chatMessages  ChatMessage[]
 
   @@map("users")
 }
@@ -194,6 +195,7 @@ model Match {
   balls       BallRecord[]
   predictions Prediction[]
   matchScores MatchScore[]
+  chatMessages ChatMessage[]
 
   // At most one live match per slug; many live matches with different slugs.
   @@index([slug], where: sql`(status = 'LIVE')`, unique: true, name: "matches_live_slug_key")
@@ -306,4 +308,22 @@ model MatchScore {
   @@unique([matchId, userId])
   @@index([matchId, points]) // top of the table
   @@map("match_scores")
+}
+
+// Every chat message that passed moderation, kept for good. The id and the time
+// are set when the message is accepted, before it is stored, so a message stored
+// late by a retry still sorts in send order. The id is a UUIDv7 (time-ordered),
+// which breaks ties between messages sent in the same millisecond.
+model ChatMessage {
+  id        Uuid     @id
+  matchId   Uuid     @map("match_id")
+  userId    Uuid     @map("user_id")
+  text      String
+  createdAt DateTime @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id])
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt, id]) // a match's chat in send order
+  @@map("chat_messages")
 }

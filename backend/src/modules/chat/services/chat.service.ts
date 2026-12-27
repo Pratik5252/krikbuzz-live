@@ -6,8 +6,8 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import type { Subscription } from 'rxjs';
+import { uuid7 } from '../../../core/ids/uuid7.js';
 import { MatchEventsService } from '../../matches/services/match-events.service.js';
 import { MatchesService } from '../../matches/services/matches.service.js';
 import type { AuthUser } from '../../users/types/user.types.js';
@@ -16,6 +16,7 @@ import {
   type ChatMessage,
   type ChatStore,
 } from '../types/chat.types.js';
+import { ChatArchiveService } from './chat-archive.service.js';
 import { ChatHubService } from './chat-hub.service.js';
 import { ModerationService } from './moderation.service.js';
 
@@ -23,9 +24,11 @@ import { ModerationService } from './moderation.service.js';
 export const CHAT_EXPIRY_MS = 60 * 60 * 1000;
 
 /**
- * Fan chat per match. A message is checked by moderation first, then kept in
- * the bounded store and sent to every open chat socket of the match. A store failure costs only
- * history: the message is still delivered live.
+ * Fan chat per match. A message is checked by moderation first, then stored
+ * for good in Postgres (or queued for a retry), kept in the bounded store of
+ * recent messages, and sent to every open chat socket of the match. A failure
+ * in either store never stops a message going out; a slow database delays it
+ * by at most `INSERT_TIMEOUT_MS`.
  */
 @Injectable()
 export class ChatService implements OnModuleInit, OnModuleDestroy {
@@ -38,6 +41,7 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     private readonly matches: MatchesService,
     private readonly bus: MatchEventsService,
     private readonly moderation: ModerationService,
+    private readonly archive: ChatArchiveService,
   ) {}
 
   onModuleInit(): void {
@@ -80,14 +84,16 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     if (match.over)
       throw new ConflictException('This match is over; its chat is closed');
     await this.moderation.check(text);
+    // Id and time are fixed here, on acceptance: a late insert still sorts in send order.
     const message: ChatMessage = {
-      id: randomUUID(),
+      id: uuid7(),
       matchId: match.id,
       userId: user.id,
       name: user.name,
       text,
       createdAt: new Date().toISOString(),
     };
+    await this.archive.save(message);
     try {
       await this.store.push(message);
     } catch (error) {

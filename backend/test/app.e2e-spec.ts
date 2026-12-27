@@ -17,6 +17,7 @@ import { MatchesService } from '../src/modules/matches/services/matches.service.
 import { UsersRepository } from '../src/modules/users/users.repository.js';
 import { REDIS, type RedisClient } from '../src/core/redis/redis.constants.js';
 import { chatKey } from '../src/modules/chat/services/redis-chat.store.js';
+import { ChatMessagesRepository } from '../src/modules/chat/chat-messages.repository.js';
 
 // Needs the local Postgres from docker-compose and JWT_SECRET in backend/.env.
 // The simulator stays off so the tests never bowl into the dev database.
@@ -611,6 +612,12 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
     await new Promise((r) => setTimeout(r, 200));
     socket.close();
     expect(frames.slice(1).map((f) => f.message!.text)).toEqual(['message 5']);
+
+    // Every accepted message is stored for good, in send order; the blocked one is not.
+    expect(await app.get(ChatMessagesRepository).textsOf(matchId)).toEqual([
+      'first!',
+      'message 5',
+    ]);
 
     // With REDIS_URL set, the same messages are in the match's Redis list, newest first.
     const redis = app.get<RedisClient>(REDIS);

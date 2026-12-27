@@ -12,6 +12,10 @@
       "model": "BallRecord",
       "namespace": "public"
     },
+    "chat_messages": {
+      "model": "ChatMessage",
+      "namespace": "public"
+    },
     "innings": {
       "model": "Innings",
       "namespace": "public"
@@ -600,6 +604,103 @@
               "table": "ball_records"
             }
           },
+          "ChatMessage": {
+            "fields": {
+              "createdAt": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "precision": 3
+                  }
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "matchId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "text": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "match": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "matchId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Match",
+                  "namespace": "public"
+                }
+              },
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "createdAt": {
+                  "column": "created_at"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "matchId": {
+                  "column": "match_id"
+                },
+                "text": {
+                  "column": "text"
+                },
+                "userId": {
+                  "column": "user_id"
+                }
+              },
+              "namespaceId": "public",
+              "table": "chat_messages"
+            }
+          },
           "Innings": {
             "fields": {
               "battingTeamId": {
@@ -870,6 +971,21 @@
                 },
                 "to": {
                   "model": "BallRecord",
+                  "namespace": "public"
+                }
+              },
+              "chatMessages": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "matchId"
+                  ]
+                },
+                "to": {
+                  "model": "ChatMessage",
                   "namespace": "public"
                 }
               },
@@ -2001,6 +2117,21 @@
                   "namespace": "public"
                 }
               },
+              "chatMessages": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "userId"
+                  ]
+                },
+                "to": {
+                  "model": "ChatMessage",
+                  "namespace": "public"
+                }
+              },
               "matchScores": {
                 "cardinality": "1:N",
                 "on": {
@@ -2561,6 +2692,113 @@
               "primaryKey": {
                 "columns": [
                   "seq"
+                ]
+              },
+              "uniques": []
+            },
+            "chat_messages": {
+              "columns": {
+                "created_at": {
+                  "codecId": "pg/timestamptz-date@1",
+                  "dataType": "pg/timestamptz",
+                  "nullable": false,
+                  "typeParams": {
+                    "precision": 3
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "match_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "text": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "user_id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "chat_messages_match_id_idx_105a9a80"
+                  },
+                  "source": {
+                    "columns": [
+                      "match_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "chat_messages"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "matches"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "chat_messages_user_id_idx_6c952402"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "user_id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "chat_messages"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "users"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "match_id",
+                    "created_at",
+                    "id"
+                  ],
+                  "name": "chat_messages_match_id_created_at_id_idx_1e73ffe9",
+                  "prefix": "chat_messages_match_id_created_at_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "match_id"
+                  ],
+                  "name": "chat_messages_match_id_idx_105a9a80",
+                  "prefix": "chat_messages_match_id_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "user_id"
+                  ],
+                  "name": "chat_messages_user_id_idx_6c952402",
+                  "prefix": "chat_messages_user_id_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
                 ]
               },
               "uniques": []
@@ -3845,7 +4083,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "df65bb1bfd39fbe68c7902d6cd5229a456ac3014f920e347e6c7479b768bf65a"
+    "storageHash": "d9b43b8cb83ce8141666cf3654f86bd3070defff23ed4c8094092958c0e10744"
   },
   "execution": {
     "executionHash": "517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0",

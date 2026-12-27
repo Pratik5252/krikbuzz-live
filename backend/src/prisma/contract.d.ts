@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'df65bb1bfd39fbe68c7902d6cd5229a456ac3014f920e347e6c7479b768bf65a'>;
+  StorageHashBase<'d9b43b8cb83ce8141666cf3654f86bd3070defff23ed4c8094092958c0e10744'>;
 export type ExecutionHash =
   ExecutionHashBase<'517393594f4ddce81021001352c4e13b420fbcd1f44527033351076fefc037b0'>;
 export type ProfileHash =
@@ -448,6 +448,16 @@ export namespace Models {
     readonly [RelationKeys]?:
       'batter' | 'dismissedPlayer' | 'innings' | 'match' | 'nonStriker' | 'over';
   };
+  export type public_ChatMessage = {
+    createdAt: FieldOutputTypes['public']['ChatMessage']['createdAt'];
+    id: FieldOutputTypes['public']['ChatMessage']['id'];
+    matchId: FieldOutputTypes['public']['ChatMessage']['matchId'];
+    text: FieldOutputTypes['public']['ChatMessage']['text'];
+    userId: FieldOutputTypes['public']['ChatMessage']['userId'];
+    match: public_Match;
+    user: public_User;
+    readonly [RelationKeys]?: 'match' | 'user';
+  };
   export type public_Innings = {
     battingTeamId: FieldOutputTypes['public']['Innings']['battingTeamId'];
     bowlingTeamId: FieldOutputTypes['public']['Innings']['bowlingTeamId'];
@@ -475,6 +485,7 @@ export namespace Models {
     tossWonId: FieldOutputTypes['public']['Match']['tossWonId'];
     updatedAt: FieldOutputTypes['public']['Match']['updatedAt'];
     balls: public_BallRecord[];
+    chatMessages: public_ChatMessage[];
     innings: public_Innings[];
     matchScores: public_MatchScore[];
     predictions: public_Prediction[];
@@ -484,6 +495,7 @@ export namespace Models {
     tossWon: public_Team | null;
     readonly [RelationKeys]?:
       | 'balls'
+      | 'chatMessages'
       | 'innings'
       | 'matchScores'
       | 'predictions'
@@ -594,10 +606,12 @@ export namespace Models {
     updatedAt: FieldOutputTypes['public']['User']['updatedAt'];
     userTypeId: FieldOutputTypes['public']['User']['userTypeId'];
     authSessions: public_AuthSession[];
+    chatMessages: public_ChatMessage[];
     matchScores: public_MatchScore[];
     predictions: public_Prediction[];
     userType: public_UserType;
-    readonly [RelationKeys]?: 'authSessions' | 'matchScores' | 'predictions' | 'userType';
+    readonly [RelationKeys]?:
+      'authSessions' | 'chatMessages' | 'matchScores' | 'predictions' | 'userType';
   };
   export type public_UserType = {
     createdAt: FieldOutputTypes['public']['UserType']['createdAt'];
@@ -612,6 +626,7 @@ export declare const models: {
   public: {
     AuthSession: Models.public_AuthSession;
     BallRecord: Models.public_BallRecord;
+    ChatMessage: Models.public_ChatMessage;
     Innings: Models.public_Innings;
     Match: Models.public_Match;
     MatchScore: Models.public_MatchScore;
@@ -962,6 +977,89 @@ type ContractBase = Omit<
                   readonly target: {
                     readonly namespaceId: 'public' & NamespaceId;
                     readonly tableName: 'overs';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly chat_messages: {
+              columns: {
+                readonly created_at: {
+                  readonly dataType: 'pg/timestamptz';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly nullable: false;
+                  readonly typeParams: { readonly precision: 3 };
+                  readonly many: false;
+                };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly match_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly text: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly user_id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [];
+              indexes: readonly [
+                {
+                  readonly name: 'chat_messages_match_id_created_at_id_idx_1e73ffe9';
+                  readonly prefix: 'chat_messages_match_id_created_at_id_idx';
+                  readonly columns: readonly ['match_id', 'created_at', 'id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'chat_messages_match_id_idx_105a9a80';
+                  readonly prefix: 'chat_messages_match_id_idx';
+                  readonly columns: readonly ['match_id'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'chat_messages_user_id_idx_6c952402';
+                  readonly prefix: 'chat_messages_user_id_idx';
+                  readonly columns: readonly ['user_id'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'chat_messages';
+                    readonly columns: readonly ['match_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'matches';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'chat_messages';
+                    readonly columns: readonly ['user_id'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'users';
                     readonly columns: readonly ['id'];
                   };
                 },
@@ -1931,6 +2029,10 @@ type ContractBase = Omit<
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'BallRecord';
     };
+    readonly chat_messages: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ChatMessage';
+    };
     readonly innings: { readonly namespace: 'public' & NamespaceId; readonly model: 'Innings' };
     readonly match_scores: {
       readonly namespace: 'public' & NamespaceId;
@@ -2192,6 +2294,68 @@ type ContractBase = Omit<
               };
             };
           };
+          readonly ChatMessage: {
+            readonly fields: {
+              readonly createdAt: {
+                readonly nullable: false;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'pg/timestamptz-date@1';
+                  readonly typeParams: { readonly precision: 3 };
+                };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly matchId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly text: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly userId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly match: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Match';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['matchId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly user: {
+                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['userId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'chat_messages';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly createdAt: { readonly column: 'created_at' };
+                readonly id: { readonly column: 'id' };
+                readonly matchId: { readonly column: 'match_id' };
+                readonly text: { readonly column: 'text' };
+                readonly userId: { readonly column: 'user_id' };
+              };
+            };
+          };
           readonly Innings: {
             readonly fields: {
               readonly battingTeamId: {
@@ -2352,6 +2516,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'BallRecord';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['matchId'];
+                };
+              };
+              readonly chatMessages: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChatMessage';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
@@ -3059,6 +3234,17 @@ type ContractBase = Omit<
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
                   readonly model: 'AuthSession';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['userId'];
+                };
+              };
+              readonly chatMessages: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChatMessage';
                 };
                 readonly cardinality: '1:N';
                 readonly on: {
