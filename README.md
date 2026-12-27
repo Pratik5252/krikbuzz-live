@@ -2,7 +2,24 @@
 
 A real-time cricket match centre with AI. Fans follow an always-live demo match with a live scoreboard and ball-by-ball feed, predict the runs in the next over, climb a leaderboard, chat with other fans, and ask questions about the match.
 
-> Status: auth, the simulator with its admin page, the live feed with reconnect replay, the scoreboard, predictions and leaderboard, moderated fan chat, AI commentary and Ask the match are built.
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Sign-up, login, fan and admin roles enforced on the server | Built |
+| Live scoreboard and ball-by-ball feed, every ball stored with a sequence number | Built |
+| WebSocket fan-out with reconnect replay of missed balls, in order | Built |
+| Over predictions, locked when the over starts, with a live leaderboard | Built |
+| Fan chat: 5 messages per 10 s, word list plus AI moderation (422), every message stored | Built |
+| AI commentary on notable balls, never blocking the feed | Built |
+| Ask the match by text or voice, answers only from stored data | Built |
+| AI innings summary with 3 highlights | Built |
+| Admin simulator page: create, start, pause, re-pace and restart matches | Built |
+| One JSON shape for every error | Built |
+| Deployment: EC2 with Docker Compose and Caddy, Vercel, Supabase | Built |
+| Several backend instances with Redis pub/sub for the WebSocket hub | Not built: one instance today |
+| Offline PWA scorecard | Not built |
+| Push notifications for wickets | Not built |
 
 ## Features
 
@@ -303,7 +320,3 @@ Redeploy after a push with `deploy/deploy.sh` (pull, rebuild, restart). The API 
 | AI variables | As in `backend/.env`; optional (`ASK_*`, `COMMENTARY_*`, `MODERATION_*`, `SUMMARY_*`) |
 
 Compose sets `TRUST_PROXY_HOPS=1` so rate limits see the client's address behind Caddy. On Vercel, set the project root to `frontend`, `VITE_API_URL=https://<API_HOST>` and `VITE_WS_URL=wss://<API_HOST>/ws`, and point the `/api/auth` rewrite in `frontend/vercel.json` at the same host.
-
-## Credits
-
-The sign-in and sign-up background is ["Cricket at Night"](https://www.flickr.com/photos/50453329@N00/125562747) by Elliot and Emma, used under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). It is darkened by an overlay in the app.

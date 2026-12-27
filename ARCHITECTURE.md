@@ -163,6 +163,13 @@ erDiagram
     innings ||--o{ ball_records : ""
     matches ||--o{ ball_records : "replay by seq"
     players ||--o{ ball_records : "batter / non-striker / dismissed"
+    users ||--o{ predictions : "one call per over"
+    matches ||--o{ predictions : ""
+    users ||--o{ match_scores : "points per match"
+    matches ||--o{ match_scores : "leaderboard"
+    users ||--o{ chat_messages : "author"
+    matches ||--o{ chat_messages : "kept for good"
+    matches ||--o{ innings_summaries : "one per innings, written once"
 ```
 
 ## Repository layout
@@ -326,3 +333,20 @@ The backend runs on one EC2 server at the DuckDNS name `krikbuzzz-api.duckdns.or
 The frontend and backend are on different domains, so NestJS allows the Vercel origin through CORS, and the frontend reads the API and WebSocket URLs from configuration.
 
 Auth calls (`/api/auth/*`) go through a Vercel rewrite so the httpOnly refresh cookie is first-party to the frontend's site; Safari would otherwise drop it as a third-party cookie. Every other API call carries the Bearer access token straight to the backend, and the WebSocket connects directly. In production the frontend reads the backend's origin from `VITE_API_URL` and the socket from `VITE_WS_URL`. Locally, Vite's dev-server proxy forwards all of `/api` and `/ws`.
+
+## Trade-offs
+
+| Choice | What it buys | What it costs |
+|---|---|---|
+| Store each ball before broadcasting it | Replay can never miss a ball a fan saw; `seq` comes from a PostgreSQL sequence, so order is total | One database round trip before fan-out; a failed insert means the ball is not sent and leaves a harmless `seq` gap |
+| Replay from memory, join first and buffer live balls | A reconnect reads nothing from the database for a running match, and no ball arrives twice or out of order | Each live match keeps every ball in memory; a finished match not yet cached is read from the database once |
+| One backend instance | Simulator, hub and match state share one process: no coordination, simple deploys | One server is a single point of failure and a ceiling. The event bus is the seam where Redis pub/sub plugs in to run more |
+| Plain WebSocket, not Socket.IO | Small frames, any client can connect, the message format is ours | Rooms, heartbeats, replay and reconnect backoff are written by hand |
+| AI runs after the ball, never before | The feed never waits for a model; a slow or failing model only means a plain line | Commentary only on notable balls, and only while a signed-in fan watches, to stay within free quotas |
+| Ask the match sends the whole scorecard and checks every number | No vector database; an answer with a number the data lacks is replaced by a refusal | Fair questions are sometimes refused; a long match makes a bigger prompt |
+| Chat moderation: word list, then a model on every message, failing closed | Abuse is never shown and then taken back | Chat stops with 503 while no model can answer; the quota caps messages per minute |
+| Chat stored in Postgres with a retry queue (Redis, then memory) | Every message is kept, in order, never twice, through a database blip | A restart during a database outage loses what was queued in memory |
+| Innings summary from facts picked in code, written once | Few tokens, no sums done by the model, every fan reads the same text | If every model fails, there is no summary until a fan opens it after a one-minute cooldown |
+| Access token in memory, refresh token in an httpOnly cookie behind a Vercel rewrite | Tokens are out of reach of page scripts; Safari keeps the cookie | Auth calls take an extra hop through Vercel |
+| A new match row for every demo loop | Each match has its own clean feed, table and chat | The leaderboard and chat start empty every loop |
+| DuckDNS name for the API | Free HTTPS without buying a domain | Some ad blockers (Brave Shields) block the socket; a custom domain fixes it |
