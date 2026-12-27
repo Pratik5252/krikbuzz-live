@@ -17,7 +17,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 
 ## Stack
 
-React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScript) on an always-on host, PostgreSQL on Supabase with Prisma, plain WebSockets, managed as a pnpm workspace.
+React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScript) on AWS EC2 with Docker Compose and Caddy, PostgreSQL on Supabase with Prisma, plain WebSockets, managed as a pnpm workspace.
 
 ## Documentation
 
@@ -169,3 +169,27 @@ After a client sends `{"type":"commentary","token":"<access token>"}`, it also r
 `ballSeq` names the ball; these frames carry no `seq`, so they never change the ball order. The first opt-in also sends the line of the `since` ball, which a client may have missed while disconnected. The client sends the message again with a fresh token before the old one expires (15 minutes).
 
 Hosted Supabase connection strings go in `backend/.env.supabase`, which git ignores. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).
+
+## Deploying
+
+The backend runs on one Linux server with Docker Compose (`deploy/`): the API, Caddy for HTTPS and WebSocket proxying (it gets the Let's Encrypt certificate itself), and Redis. Only Caddy publishes ports (80 and 443). The frontend deploys to Vercel.
+
+On the server (Docker installed, ports 80 and 443 open, a DNS name pointing at it):
+
+```bash
+git clone https://github.com/Pratik5252/krikbuzz-live.git ~/krikbuzz && cd ~/krikbuzz
+cp deploy/.env.example deploy/.env   # fill in the secrets; never commit it
+docker compose -f deploy/docker-compose.yml up -d --build
+```
+
+Redeploy after a push with `deploy/deploy.sh` (pull, rebuild, restart). The API restarts for a few seconds; fans' sockets reconnect and replay the balls they missed.
+
+| Variable (`deploy/.env`) | Purpose |
+|---|---|
+| `API_HOST` | The server's DNS name; Caddy gets the certificate for it |
+| `FRONTEND_ORIGIN` | The Vercel URL, allowed by CORS |
+| `DATABASE_URL`, `JWT_SECRET` | As in `backend/.env` |
+| `REDIS_PASSWORD` | Password for the Redis container, which is not reachable from outside |
+| AI variables | As in `backend/.env`; optional |
+
+Compose sets `TRUST_PROXY_HOPS=1` so rate limits see the client's address behind Caddy. On Vercel, set the project root to `frontend`, `VITE_API_URL=https://<API_HOST>` and `VITE_WS_URL=wss://<API_HOST>/ws`, and point the `/api/auth` rewrite in `frontend/vercel.json` at the same host.

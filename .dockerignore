@@ -1,0 +1,17 @@
+# The build context is the repository root; send only what the API image needs.
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+.git
+frontend
+docs
+deploy
+.claude
+.playwright-mcp
+.interface-design
+backend/test
+backend/migrations
+backend/seed

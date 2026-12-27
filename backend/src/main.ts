@@ -1,13 +1,19 @@
 import 'dotenv/config';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { WsAdapter } from '@nestjs/platform-ws';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // Behind a reverse proxy (Caddy in production), trust that many hops so the
+  // client's address comes from X-Forwarded-For: per-IP rate limits then count
+  // fans, not the proxy. Unset locally, where clients connect directly.
+  const proxyHops = Number(process.env['TRUST_PROXY_HOPS'] ?? 0);
+  if (proxyHops > 0) app.set('trust proxy', proxyHops);
   app.setGlobalPrefix('api');
   // Plain WebSocket at /ws. The global prefix does not apply to it.
   app.useWebSocketAdapter(new WsAdapter(app));

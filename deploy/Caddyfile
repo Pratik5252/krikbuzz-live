@@ -1,0 +1,5 @@
+# HTTPS for the API. Caddy gets and renews the certificate for API_HOST on its
+# own, redirects HTTP to HTTPS, and passes WebSocket upgrades (/ws, /ws/chat) through.
+{$API_HOST} {
+	reverse_proxy backend:3000
+}
