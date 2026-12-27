@@ -61,24 +61,63 @@ Every error has the same JSON body:
 
 `message` is one sentence; `details` lists each problem when there are several (validation); `code` appears when the auth guard gives a reason for a 401. `Retry-After` comes as a header on 429 and 503. A 500 never shows its cause; it is logged on the server.
 
-## Getting started
+## Setup
 
-Requires Node.js, pnpm and Docker.
+You need Node.js 20 or later, pnpm and Docker. Commands below run in a terminal; on Windows PowerShell, use `copy` where it says `cp`.
 
-```powershell
-pnpm install                     # install every workspace package (repo root)
-cd backend
-docker compose up -d             # start local PostgreSQL 17 on port 5442 and Redis on 6378
-copy .env.example .env           # local DATABASE_URL
-pnpm start:dev                   # NestJS in watch mode
-```
+1. **Clone and install** every workspace package from the repo root:
 
-In a second terminal, start the web app. Vite proxies `/api` and `/ws` to the backend on port 3000, so no frontend configuration is needed locally.
+   ```bash
+   git clone https://github.com/Pratik5252/krikbuzz-live.git
+   cd krikbuzz-live
+   pnpm install
+   ```
 
-```powershell
-cd frontend
-pnpm dev                         # http://localhost:5173
-```
+2. **Start PostgreSQL and Redis** in Docker (PostgreSQL 17 on port 5442, Redis on 6378):
+
+   ```bash
+   cd backend
+   docker compose up -d
+   ```
+
+3. **Create `backend/.env`** from the example, then set `JWT_SECRET` to a random value of at least 32 bytes:
+
+   ```bash
+   cp .env.example .env
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
+
+   Everything else has a working local default. AI features stay off until you add `GEMINI_API_KEY` or `GROQ_API_KEY` and turn each one on (see the AI sections below).
+
+4. **Create the tables:**
+
+   ```bash
+   pnpm prisma db migrate
+   ```
+
+5. **Load the seed data** (roles and the India and Australia squads); the simulator needs it:
+
+   ```bash
+   docker compose cp seed/seed.sql db:/tmp/seed.sql
+   docker compose exec db psql -U krikbuzz -d krikbuzz -v ON_ERROR_STOP=1 -f /tmp/seed.sql
+   ```
+
+6. **Start the backend.** It starts the `demo` match on its own; http://localhost:3000/api/health should answer `{"status":"ok"}`.
+
+   ```bash
+   pnpm start:dev
+   ```
+
+7. **Start the web app** in a second terminal. Vite proxies `/api` and `/ws` to the backend, so the frontend needs no configuration locally.
+
+   ```bash
+   cd frontend
+   pnpm dev
+   ```
+
+   Open http://localhost:5173 and sign up to follow the match.
+
+8. **Optional: make yourself an admin** to control the simulator at `/admin`; see [Create an admin](#create-an-admin).
 
 For production, set `VITE_API_URL` (the backend's origin) and `VITE_WS_URL` (`wss://<backend>/ws`) on Vercel; see `frontend/.env.example`. Auth calls go through the Vercel rewrite in `frontend/vercel.json`, and everything else goes to the backend directly.
 
