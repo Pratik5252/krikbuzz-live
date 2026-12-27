@@ -7,7 +7,7 @@ import { testTeams } from '../engine/test-teams.js';
 import type { StepResult } from '../engine/types.js';
 import type { MatchHistory, MatchRow } from '../types/match.types.js';
 import { commentaryLine } from './ball-event.js';
-import { LruCache } from './lru-cache.js';
+import { LruCache } from '../../../core/cache/lru-cache.js';
 import { rebuildMatch } from './rebuild.js';
 
 const row = (status: MatchRow['status']): MatchRow => ({

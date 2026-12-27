@@ -1,19 +1,16 @@
-import { Injectable, Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  Logger,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import type { Subscription } from 'rxjs';
+import { sendOrDrop, type RoomSocket } from '../../../core/ws/socket-rooms.js';
 import type { BallEvent } from '../types/match.types.js';
 import { MatchEventsService } from './match-events.service.js';
 
 /** The part of a `ws` socket the hub uses, so tests can pass a fake. */
-export interface LiveSocket {
-  readonly readyState: number;
-  readonly bufferedAmount: number;
-  send(data: string): void;
-  terminate(): void;
-}
-
-const OPEN = 1;
-/** A socket this far behind is dropped rather than buffered without limit. */
-const MAX_BUFFERED_BYTES = 1024 * 1024;
+export type LiveSocket = RoomSocket;
 
 /** One connected fan. */
 interface Subscriber {
@@ -51,7 +48,11 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
     this.subscription = this.bus.events.subscribe((event) => {
       if (event.kind !== 'ball') return;
       const data = JSON.stringify(event.event);
-      this.publish([roomFor(event.matchId, true), roomFor(event.slug, false)], event.event.seq, data);
+      this.publish(
+        [roomFor(event.matchId, true), roomFor(event.slug, false)],
+        event.event.seq,
+        data,
+      );
     });
   }
 
@@ -61,7 +62,13 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
 
   /** Replay step 1: join the room in replay mode, before reading any history. */
   join(socket: LiveSocket, room: string, since: number): void {
-    const subscriber: Subscriber = { socket, room, mode: 'replaying', buffer: [], lastSeq: since };
+    const subscriber: Subscriber = {
+      socket,
+      room,
+      mode: 'replaying',
+      buffer: [],
+      lastSeq: since,
+    };
     let members = this.rooms.get(room);
     if (!members) this.rooms.set(room, (members = new Set()));
     members.add(subscriber);
@@ -72,8 +79,10 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
   completeReplay(socket: LiveSocket, history: readonly BallEvent[]): void {
     const subscriber = this.bySocket.get(socket);
     if (!subscriber) return; // closed while the history was read
-    for (const ball of history) this.deliver(subscriber, ball.seq, JSON.stringify(ball));
-    for (const queued of subscriber.buffer) this.deliver(subscriber, queued.seq, queued.data);
+    for (const ball of history)
+      this.deliver(subscriber, ball.seq, JSON.stringify(ball));
+    for (const queued of subscriber.buffer)
+      this.deliver(subscriber, queued.seq, queued.data);
     subscriber.buffer = [];
     subscriber.mode = 'live';
   }
@@ -93,7 +102,8 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
       const members = this.rooms.get(room);
       if (!members) continue;
       for (const subscriber of members) {
-        if (subscriber.mode === 'replaying') subscriber.buffer.push({ seq, data });
+        if (subscriber.mode === 'replaying')
+          subscriber.buffer.push({ seq, data });
         else this.deliver(subscriber, seq, data);
       }
     }
@@ -106,15 +116,9 @@ export class LiveHubService implements OnModuleInit, OnModuleDestroy {
 
   private deliver(subscriber: Subscriber, seq: number, data: string): void {
     if (seq <= subscriber.lastSeq) return;
-    const { socket } = subscriber;
-    if (socket.readyState !== OPEN) return;
-    if (socket.bufferedAmount > MAX_BUFFERED_BYTES) {
-      this.logger.warn(`Dropping a socket ${socket.bufferedAmount} bytes behind`);
-      this.leave(socket);
-      socket.terminate();
-      return;
-    }
-    socket.send(data);
-    subscriber.lastSeq = seq;
+    // A closed socket or one dropped for being too far behind leaves its room.
+    if (sendOrDrop(subscriber.socket, data, this.logger))
+      subscriber.lastSeq = seq;
+    else this.leave(subscriber.socket);
   }
 }

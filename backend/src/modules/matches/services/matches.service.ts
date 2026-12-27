@@ -1,9 +1,20 @@
-import { Injectable, NotFoundException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
+} from '@nestjs/common';
 import type { Subscription } from 'rxjs';
 import { snapshotOf } from '../engine/snapshot.js';
 import { MatchesRepository } from '../matches.repository.js';
-import type { BallEvent, MatchDetailResponse, MatchRow, MatchSummary, MatchView } from '../types/match.types.js';
-import { LruCache } from '../utils/lru-cache.js';
+import type {
+  BallEvent,
+  MatchDetailResponse,
+  MatchRow,
+  MatchSummary,
+  MatchView,
+} from '../types/match.types.js';
+import { LruCache } from '../../../core/cache/lru-cache.js';
 import { rebuildMatch } from '../utils/rebuild.js';
 import { toSummary } from '../utils/summary.js';
 import { MatchEventsService } from './match-events.service.js';
@@ -32,7 +43,9 @@ export function isUuid(value: string): boolean {
  */
 @Injectable()
 export class MatchesService implements OnModuleInit, OnModuleDestroy {
-  private readonly finished = new LruCache<string, MatchView>(FINISHED_CACHE_SIZE);
+  private readonly finished = new LruCache<string, MatchView>(
+    FINISHED_CACHE_SIZE,
+  );
   private readonly loading = new Map<string, Promise<MatchView>>();
   /** The previous match under the same slug, by match id: the demo's last loop. */
   private readonly previousIds = new Map<string, string | null>();
@@ -60,11 +73,25 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
     this.subscription?.unsubscribe();
   }
 
+  /**
+   * The live view of a match this process is bowling, by id or slug, or
+   * null when it is not bowling it here.
+   */
+  liveView(idOrSlug: string): MatchView | null {
+    return isUuid(idOrSlug)
+      ? this.simulator.liveView(idOrSlug.toLowerCase())
+      : this.simulator.liveViewBySlug(idOrSlug.toLowerCase());
+  }
+
   /** A match by id or slug. 404 when there is none. */
   async view(idOrSlug: string): Promise<MatchView> {
     if (isUuid(idOrSlug)) {
       const id = idOrSlug.toLowerCase();
-      return this.simulator.liveView(id) ?? this.finished.get(id) ?? this.load(id, () => this.repository.findById(id));
+      return (
+        this.simulator.liveView(id) ??
+        this.finished.get(id) ??
+        this.load(id, () => this.repository.findById(id))
+      );
     }
     const slug = idOrSlug.toLowerCase();
     const live = this.simulator.liveViewBySlug(slug);
@@ -81,7 +108,11 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
    */
   async list(): Promise<MatchSummary[]> {
     const rows = await this.recentRows();
-    return Promise.all(rows.map((row) => this.summaryOf(this.simulator.liveView(row.id)?.row ?? row)));
+    return Promise.all(
+      rows.map((row) =>
+        this.summaryOf(this.simulator.liveView(row.id)?.row ?? row),
+      ),
+    );
   }
 
   /** Drops the cached match list, so the next read sees a match just created, started or ended. */
@@ -117,7 +148,10 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Loads a match from the database once, however many callers ask at the same moment. */
-  private load(id: string, findRow: () => Promise<MatchRow | null>): Promise<MatchView> {
+  private load(
+    id: string,
+    findRow: () => Promise<MatchRow | null>,
+  ): Promise<MatchView> {
     const pending = this.loading.get(id);
     if (pending) return pending;
     const promise = (async () => {
@@ -126,8 +160,17 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
       const live = this.simulator.liveView(row.id); // it may have gone live meanwhile
       if (live) return live;
       const teams = await this.teams.pair(row.teamAId, row.teamBId);
-      const rebuilt = rebuildMatch(row, teams, await this.repository.loadHistory(row.id));
-      const view: MatchView = { row, state: rebuilt.state, events: rebuilt.events, simulation: null };
+      const rebuilt = rebuildMatch(
+        row,
+        teams,
+        await this.repository.loadHistory(row.id),
+      );
+      const view: MatchView = {
+        row,
+        state: rebuilt.state,
+        events: rebuilt.events,
+        simulation: null,
+      };
       // Only finished matches are immutable; an upcoming one can change any time.
       if (row.status === 'COMPLETED') this.finished.set(row.id, view);
       return view;
@@ -138,8 +181,12 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
 
   private recentRows(): Promise<MatchRow[]> {
     const now = Date.now();
-    if (this.listRows && now - this.listRows.at < LIST_TTL_MS) return this.listRows.rows;
-    const entry = { rows: this.repository.listRecent(RECENT_COMPLETED), at: now };
+    if (this.listRows && now - this.listRows.at < LIST_TTL_MS)
+      return this.listRows.rows;
+    const entry = {
+      rows: this.repository.listRecent(RECENT_COMPLETED),
+      at: now,
+    };
     // A failed query is not kept: the next caller tries again.
     entry.rows.catch(() => {
       if (this.listRows === entry) this.listRows = null;
@@ -150,19 +197,29 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
 
   private async previousOf(row: MatchRow): Promise<string | null> {
     if (this.previousIds.has(row.id)) return this.previousIds.get(row.id)!;
-    const previous = await this.repository.findPreviousBySlug(row.slug, row.createdAt);
+    const previous = await this.repository.findPreviousBySlug(
+      row.slug,
+      row.createdAt,
+    );
     this.previousIds.set(row.id, previous?.id ?? null);
     return previous?.id ?? null;
   }
 
   private async summaryOf(row: MatchRow): Promise<MatchSummary> {
     const live = this.simulator.liveView(row.id);
-    return toSummary(row, await this.teams.pair(row.teamAId, row.teamBId), live?.simulation ?? null);
+    return toSummary(
+      row,
+      await this.teams.pair(row.teamAId, row.teamBId),
+      live?.simulation ?? null,
+    );
   }
 }
 
 /** The events with `seq > since`; events are sorted, so a binary search finds the start. */
-export function after(events: readonly BallEvent[], since: number): BallEvent[] {
+export function after(
+  events: readonly BallEvent[],
+  since: number,
+): BallEvent[] {
   let lo = 0;
   let hi = events.length;
   while (lo < hi) {
