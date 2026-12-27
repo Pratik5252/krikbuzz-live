@@ -24,6 +24,13 @@ describe('createAi', () => {
       )?.models,
     ).toEqual(['gemini-3.1-flash-lite', 'gemma-4-26b-a4b-it']);
   });
+
+  it('runs with only a Groq key, for features that list Groq models', () => {
+    const ai = createAi({ GROQ_API_KEY: 'k' }, quiet);
+    expect(ai?.provider).toBe('groq');
+    expect(ai?.supports('groq:openai/gpt-oss-120b')).toBe(true);
+    expect(ai?.supports('gemini-3.5-flash-lite')).toBe(false);
+  });
 });
 
 describe('parseModels', () => {

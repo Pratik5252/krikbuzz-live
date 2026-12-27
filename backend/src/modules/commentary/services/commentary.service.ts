@@ -75,8 +75,10 @@ export class CommentaryService implements OnModuleInit, OnModuleDestroy {
     @Inject(AI) private readonly ai: AiClient,
   ) {
     const own = parseModels(process.env['COMMENTARY_MODELS']);
-    this.models =
-      ai && commentaryEnabled() ? (own.length ? own : ai.models) : null;
+    const usable = (own.length ? own : (ai?.models ?? [])).filter(
+      (m) => ai?.supports(m) ?? false,
+    );
+    this.models = ai && commentaryEnabled() && usable.length ? usable : null;
   }
 
   onModuleInit(): void {

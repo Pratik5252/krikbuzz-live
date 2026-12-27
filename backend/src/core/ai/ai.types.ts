@@ -12,6 +12,12 @@ export interface TextRequest {
   timeoutMs: number;
   /** Models to try in order for this call; the client's own list when omitted. */
   models?: readonly string[];
+  /**
+   * Set when an answer matters more than speed: each model gets at most this
+   * long, and a timeout or other failure moves on to the next model instead
+   * of rejecting, while `timeoutMs` still bounds the whole call.
+   */
+  attemptTimeoutMs?: number;
 }
 
 /**
@@ -25,6 +31,8 @@ export interface TextModel {
   readonly provider: string;
   /** Models tried in order when a request names none. */
   readonly models: readonly string[];
+  /** True when the model's provider has a key, so the model can be called. */
+  supports(model: string): boolean;
   /**
    * Resolves to the raw text, unchecked, and the model that wrote it. Rejects
    * with `RateLimitedError` when every model is paused, and with

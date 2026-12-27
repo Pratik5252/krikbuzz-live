@@ -12,14 +12,21 @@ import { SYSTEM_PROMPT, userMessage } from '../utils/prompt.js';
 import { scorecardOf } from '../utils/scorecard.js';
 
 /**
- * Open-weight models with a large free daily quota, kept apart from the
- * commentary models so questions never use up the quota commentary runs on.
+ * Groq first: fast, and a provider commentary does not use, so questions never
+ * spend commentary's quota. Each Groq model has its own daily quota, so the
+ * second one covers the first; Gemma, on Google, is the last resort.
  */
-export const DEFAULT_ASK_MODELS = ['gemma-4-31b-it', 'gemma-4-26b-a4b-it'];
-/** A fan waits for this answer, but these models are slow to start. */
-export const ASK_TIMEOUT_MS = 12_000;
-/** Room for three short sentences. */
-const MAX_OUTPUT_TOKENS = 400;
+export const DEFAULT_ASK_MODELS = [
+  'groq:openai/gpt-oss-120b',
+  'groq:openai/gpt-oss-20b',
+  'gemma-4-31b-it',
+];
+/** The longest a fan waits for an answer, every fallback included. */
+export const ASK_TIMEOUT_MS = 15_000;
+/** The most one model gets before the next is tried: an answer beats speed here. */
+export const ASK_ATTEMPT_TIMEOUT_MS = 6_000;
+/** Room for three short sentences, plus the short reasoning gpt-oss does first. */
+const MAX_OUTPUT_TOKENS = 1024;
 /** Questions remembered with their answers, across all matches. */
 const CACHE_SIZE = 500;
 /** How long a fan is told to wait after a model failed for a reason other than its quota. */
@@ -69,14 +76,16 @@ export class AskService implements OnModuleInit {
     @Inject(AI) private readonly ai: AiClient,
   ) {
     const own = parseModels(process.env['ASK_MODELS']);
-    this.models =
-      ai && askEnabled() ? (own.length ? own : DEFAULT_ASK_MODELS) : null;
+    const usable = (own.length ? own : DEFAULT_ASK_MODELS).filter(
+      (m) => ai?.supports(m) ?? false,
+    );
+    this.models = ai && askEnabled() && usable.length ? usable : null;
   }
 
   onModuleInit(): void {
     if (!this.models) {
       this.logger.log(
-        'Ask the match off (set ASK_ENABLED=true and GEMINI_API_KEY to turn it on)',
+        'Ask the match off (set ASK_ENABLED=true, and GROQ_API_KEY or GEMINI_API_KEY for its models)',
       );
       return;
     }
@@ -108,6 +117,7 @@ export class AskService implements OnModuleInit {
         prompt: userMessage(scorecard, question),
         maxOutputTokens: MAX_OUTPUT_TOKENS,
         timeoutMs: ASK_TIMEOUT_MS,
+        attemptTimeoutMs: ASK_ATTEMPT_TIMEOUT_MS,
         models: this.models,
       }));
     } catch (error) {

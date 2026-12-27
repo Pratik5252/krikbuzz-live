@@ -83,6 +83,7 @@ function ball(seq: number): BallEvent {
 
 class FakeModel implements TextModel {
   readonly provider = 'fake';
+  supports = () => true;
   readonly models = ['fake-model'];
   requests: TextRequest[] = [];
   constructor(private readonly answer: () => Promise<string>) {}

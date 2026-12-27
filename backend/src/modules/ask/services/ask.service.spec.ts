@@ -10,6 +10,7 @@ import type { MatchesService } from '../../matches/services/matches.service.js';
 import { REFUSAL } from '../utils/prompt.js';
 import { testView } from '../utils/test-view.js';
 import {
+  ASK_ATTEMPT_TIMEOUT_MS,
   ASK_TIMEOUT_MS,
   AskService,
   AskUnavailableError,
@@ -21,6 +22,7 @@ const first = view.state.innings[0]!;
 
 class FakeModel implements TextModel {
   readonly provider = 'fake';
+  supports: (model: string) => boolean = () => true;
   readonly models = ['shared-model'];
   readonly requests: TextRequest[] = [];
   warmed: (readonly string[] | undefined)[] = [];
@@ -66,6 +68,7 @@ describe('AskService', () => {
     expect(answer).toBe(`They made ${first.runs} for ${first.wickets}.`);
     expect(ai.requests[0]!.models).toEqual(DEFAULT_ASK_MODELS);
     expect(ai.requests[0]!.timeoutMs).toBe(ASK_TIMEOUT_MS);
+    expect(ai.requests[0]!.attemptTimeoutMs).toBe(ASK_ATTEMPT_TIMEOUT_MS);
     expect(ai.requests[0]!.prompt).toContain('<scorecard>');
     expect(ai.requests[0]!.prompt).toContain(
       '<question>\nWhat was the first innings score?\n</question>',
@@ -78,6 +81,17 @@ describe('AskService', () => {
     const ai = new FakeModel();
     await service(ai).ask('demo', 'Score?');
     expect(ai.requests[0]!.models).toEqual(['model-x', 'model-y']);
+  });
+
+  it('keeps only models whose provider has a key, and is off when none has', async () => {
+    const ai = new FakeModel();
+    ai.supports = (m: string) => !m.startsWith('groq:');
+    await service(ai).ask('demo', 'Score?');
+    expect(ai.requests[0]!.models).toEqual(['gemma-4-31b-it']);
+    ai.supports = () => false;
+    await expect(service(ai).ask('demo', 'Score?')).rejects.toMatchObject({
+      retryAfterS: null,
+    });
   });
 
   it('refuses an answer with an invented number', async () => {

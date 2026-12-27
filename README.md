@@ -114,7 +114,8 @@ Set in `backend/.env`:
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GEMINI_API_KEY` | unset | Google AI Studio key. Without it the app runs without AI. Never commit it |
+| `GEMINI_API_KEY` | unset | Google AI Studio key. Never commit it |
+| `GROQ_API_KEY` | unset | Groq key (free at https://console.groq.com/keys), used by Ask the match. With neither key the app runs without AI. Never commit it |
 | `AI_MODELS` | `gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemma-4-26b-a4b-it` | Models for every AI feature, tried in order. A model that answers 429 (rate limited) or 503 (overloaded) is skipped for 60 s or 30 s and the next one answers; each has its own free-tier quota |
 | `COMMENTARY_ENABLED` | `false` | `true` turns AI commentary on |
 | `COMMENTARY_MODELS` | `AI_MODELS` | A different model list for commentary only |
@@ -131,10 +132,12 @@ A fan's question is answered from the match's stored data, never from the model'
 
 No vector database: a whole match fits in one prompt. Answers are cached per match, last ball and question, so the same question between two balls costs one request.
 
+Ask runs on Groq by default, a provider commentary does not use, so questions never spend commentary's quota. Each model gets at most 6 s; a timeout, an error or a rate limit moves on to the next model, within 15 s in all. Models whose provider has no key are skipped.
+
 | Variable | Default | Meaning |
 |---|---|---|
-| `ASK_ENABLED` | `false` | `true` turns Ask the match on (needs `GEMINI_API_KEY`) |
-| `ASK_MODELS` | `gemma-4-31b-it,gemma-4-26b-a4b-it` | Models for questions, tried in order. Kept apart from commentary so questions never use its quota; Gemma has a large free daily quota but starts slowly, so an answer may take a few seconds |
+| `ASK_ENABLED` | `false` | `true` turns Ask the match on (needs `GROQ_API_KEY` or `GEMINI_API_KEY`) |
+| `ASK_MODELS` | `groq:openai/gpt-oss-120b,groq:openai/gpt-oss-20b,gemma-4-31b-it` | Models for questions, tried in order; `groq:<model>` goes to Groq. Each Groq model has its own free daily quota, and Gemma on Google is the last resort |
 
 ### WebSocket messages
 

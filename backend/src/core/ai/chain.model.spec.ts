@@ -5,12 +5,13 @@ import {
   RateLimitedError,
   type TextRequest,
 } from './ai.types.js';
-import { GeminiTextModel } from './gemini.model.js';
+import { ChainTextModel } from './chain.model.js';
+import { GroqHttpError } from './groq.js';
 
 type Reply = string | Error;
 
 /** The real fallback logic, with the network call replaced by scripted replies per model. */
-class ScriptedModel extends GeminiTextModel {
+class ScriptedModel extends ChainTextModel {
   readonly calls: string[] = [];
   clock = 0;
 
@@ -18,7 +19,12 @@ class ScriptedModel extends GeminiTextModel {
     models: string[],
     private readonly replies: Record<string, Reply[]>,
   ) {
-    super('test-key', models, undefined, () => this.clock);
+    super(
+      { gemini: 'test-key', groq: 'test-key' },
+      models,
+      undefined,
+      () => this.clock,
+    );
   }
 
   protected override send(model: string): Promise<string> {
@@ -39,7 +45,7 @@ const request: TextRequest = {
 const status = (code: number) =>
   new ApiError({ message: `status ${code}`, status: code });
 
-describe('GeminiTextModel fallback', () => {
+describe('ChainTextModel fallback', () => {
   it('answers from the first model when it works', async () => {
     const ai = new ScriptedModel(['a', 'b'], { a: ['line a'] });
     await expect(ai.generate(request)).resolves.toEqual({
@@ -102,5 +108,64 @@ describe('GeminiTextModel fallback', () => {
     const ai = new ScriptedModel(['a', 'b'], {});
     await ai.generate({ ...request, models: ['b'] });
     expect(ai.calls).toEqual(['b']);
+  });
+  it('moves on after a timeout or other failure when the request asks for an answer over speed', async () => {
+    const ai = new ScriptedModel(['a', 'b', 'c'], {
+      a: [new Error('This operation was aborted')],
+      b: [new Error('bad request')],
+      c: ['answer'],
+    });
+    await expect(
+      ai.generate({ ...request, attemptTimeoutMs: 1000 }),
+    ).resolves.toEqual({ text: 'answer', model: 'c' });
+    expect(ai.calls).toEqual(['a', 'b', 'c']);
+  });
+
+  it('rejects with the last failure when every model failed in move-on mode', async () => {
+    const ai = new ScriptedModel(['a', 'b'], {
+      a: [new Error('This operation was aborted')],
+      b: [new Error('bad request')],
+    });
+    const error = await ai
+      .generate({ ...request, attemptTimeoutMs: 1000 })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ model: 'b', timedOut: false });
+  });
+
+  it("pauses a Groq model for as long as Groq's Retry-After says", async () => {
+    const ai = new ScriptedModel(['groq:x', 'b'], {
+      'groq:x': [new GroqHttpError(429, 7000, 'slow down')],
+    });
+    await ai.generate(request);
+    ai.clock = 7001;
+    await ai.generate(request);
+    expect(ai.calls).toEqual(['groq:x', 'b', 'groq:x']);
+  });
+});
+
+describe('ChainTextModel providers', () => {
+  it('skips models whose provider has no key', async () => {
+    const calls: string[] = [];
+    const fetchFn = (async (_url: string, init: RequestInit) => {
+      calls.push(JSON.parse(init.body as string).model);
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: 'hi' } }] }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+    const ai = new ChainTextModel(
+      { groq: 'k' },
+      ['gemini-3.5-flash-lite', 'groq:openai/gpt-oss-120b'],
+      undefined,
+      Date.now,
+      fetchFn,
+    );
+    expect(ai.supports('gemini-3.5-flash-lite')).toBe(false);
+    expect(ai.provider).toBe('groq');
+    await expect(ai.generate(request)).resolves.toEqual({
+      text: 'hi',
+      model: 'groq:openai/gpt-oss-120b',
+    });
+    expect(calls).toEqual(['openai/gpt-oss-120b']);
   });
 });
