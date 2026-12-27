@@ -9,7 +9,7 @@ import {
 import { MatchesService } from '../../matches/services/matches.service.js';
 import { checkAnswer } from '../utils/check-answer.js';
 import { SYSTEM_PROMPT, userMessage } from '../utils/prompt.js';
-import { scorecardOf } from '../utils/scorecard.js';
+import { scorecardOf } from '../../matches/utils/scorecard.js';
 
 /**
  * Groq first: fast, and a provider commentary does not use, so questions never

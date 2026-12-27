@@ -2,7 +2,7 @@
  * What the model is sent for a fan's question. The scorecard and the
  * question go in the user message, each in its own tag; the rules stay fixed.
  */
-import type { Scorecard } from './scorecard.js';
+import type { Scorecard } from '../../matches/utils/scorecard.js';
 
 /** The one answer for anything the data cannot settle. The check uses it too. */
 export const REFUSAL = "The match data doesn't cover that.";

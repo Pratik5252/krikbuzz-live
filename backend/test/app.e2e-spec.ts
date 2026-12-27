@@ -522,6 +522,30 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
     expect(mine.predictions[0]!.points).toBe(board.you.points);
   });
 
+  it('the scorecard is public, matches the scoreboard, and is 404 for an unknown match', async () => {
+    const [card, detail] = await Promise.all([
+      request(app.getHttpServer())
+        .get(`/api/matches/${matchId}/scorecard`)
+        .expect(200),
+      request(app.getHttpServer()).get(`/api/matches/${matchId}`).expect(200),
+    ]);
+    expect(card.body).toMatchObject({
+      matchId,
+      lastSeq: detail.body.lastSeq,
+      scorecard: { innings: expect.any(Array), toss: expect.any(String) },
+    });
+    for (const inn of card.body.scorecard.innings as {
+      score: string;
+      battingCard: unknown[];
+    }[]) {
+      expect(inn.score).toMatch(/^\d+\/\d+$/);
+      expect(inn.battingCard.length).toBeGreaterThan(0);
+    }
+    await request(app.getHttpServer())
+      .get('/api/matches/no-such-match/scorecard')
+      .expect(404);
+  });
+
   it('the leaderboard is public and 404 for an unknown match', async () => {
     const res = await request(app.getHttpServer())
       .get(`/api/matches/${matchId}/leaderboard`)

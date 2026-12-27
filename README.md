@@ -9,6 +9,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 - Home page with match cards for everyone: the live match as a scorebug updating ball by ball, earlier results below. Opening a match needs an account.
 - Live scoreboard and ball-by-ball feed, updated within a second for every connected fan.
 - Reconnect replay: a fan who drops off gets every missed ball, in order, before live ones.
+- Full scorecard in a popup from the scorebug: batting and bowling cards, extras, fall of wickets, still to bat and runs by phase, updated every ball.
 - Over predictions with a live leaderboard.
 - Fan chat with rate limiting and AI moderation.
 - AI commentary on the balls that matter (fours, sixes, wickets, the last ball of each over, the end of an innings) while at least one signed-in fan is watching; every other ball shows a line built from its own data. Lines are generated once, stored with the ball and sent on the live socket.
@@ -39,6 +40,7 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | GET | `/api/matches/:id/balls?since=<seq>` | Every ball after `seq`, in order: `{ "balls": [...] }` |
 | WS | `/ws?matchId=<id>&since=<seq>` | Live balls, with missed balls replayed first. A signed-in client may send `{"type":"commentary","token":"<access token>"}` to also get AI lines |
 | WS | `/ws/chat?matchId=<id>` | Fan chat: one `chat-history` frame with the latest messages, then a `chat` frame per new message |
+| GET | `/api/matches/:id/scorecard` | The full scorecard `{matchId, lastSeq, scorecard}`: per innings, batting and bowling cards, extras, fall of wickets, runs per over and per phase. Built once per ball; a finished match read by id is cacheable |
 | POST | `/api/matches/:id/predictions` | Signed in: call the runs of the open over `{innings, over, bucket}`, bucket `0-5`, `6-10` or `11+`. 201; 409 when the over is not open or already called |
 | GET | `/api/matches/:id/predictions` | The over open for calls and, signed in, your own calls with their points |
 | GET | `/api/matches/:id/leaderboard` | Top 20 of the match's table, the number of fans in it and, signed in, your own rank |

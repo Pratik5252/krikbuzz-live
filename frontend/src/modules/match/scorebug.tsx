@@ -1,3 +1,5 @@
+import { ClipboardList } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import type { Ball, ScoreView } from './live-match'
 import { OverStrip } from './over-strip'
 import type { FeedStatus } from './use-live-feed'
@@ -23,6 +25,8 @@ interface ScorebugProps {
   feed: FeedStatus
   /** `page`: sticky across the top of the match page. `card`: inside a match card on the home page. */
   variant?: 'page' | 'card'
+  /** When set, the score is a button that opens the full scorecard. */
+  onOpenScorecard?: () => void
 }
 
 /** The state of play in words: live, paused, innings break or the result. */
@@ -46,7 +50,7 @@ function MatchState({ score, feed }: { score: ScoreView; feed: FeedStatus }) {
  * Sticky broadcast scorebug: score first, then rates, batters, bowler and the
  * over being bowled. Always visible while the feed scrolls under it.
  */
-export function Scorebug({ score, thisOver, feed, variant = 'page' }: ScorebugProps) {
+export function Scorebug({ score, thisOver, feed, variant = 'page', onOpenScorecard }: ScorebugProps) {
   const overRuns = thisOver.reduce((sum, b) => sum + b.runs, 0)
   const chasing = score.innings === 2 && score.target !== null
   const rates = [
@@ -67,11 +71,22 @@ export function Scorebug({ score, thisOver, feed, variant = 'page' }: ScorebugPr
       className={variant === 'page' ? 'sticky top-0 z-20 border-b border-border bg-stand-raised' : undefined}
     >
       <div
-        className={`mx-auto grid max-w-screen-2xl gap-x-8 gap-y-3 py-3 lg:grid-cols-[auto_1fr_auto] lg:items-end ${variant === 'page' ? 'px-4 lg:px-6 lg:py-4' : 'px-3 lg:px-5'}`}
+        className={`relative mx-auto grid max-w-screen-2xl gap-x-8 gap-y-3 py-3 lg:grid-cols-[auto_1fr_auto] lg:items-end ${variant === 'page' ? 'px-4 lg:px-6 lg:py-4' : 'px-3 lg:px-5'}`}
       >
+        {onOpenScorecard && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onOpenScorecard}
+            className="absolute top-2 right-4 lg:top-3 lg:right-6"
+          >
+            <ClipboardList aria-hidden="true" />
+            Scorecard
+          </Button>
+        )}
         {/* Score: the focal point */}
         <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-2 text-xs text-ink-3">
+          <div className={`flex items-center gap-2 text-xs text-ink-3 ${onOpenScorecard ? 'pr-28 lg:pr-0' : ''}`}>
             <MatchState score={score} feed={feed} />
             <span aria-hidden="true">·</span>
             <span>
@@ -79,17 +94,8 @@ export function Scorebug({ score, thisOver, feed, variant = 'page' }: ScorebugPr
             </span>
           </div>
           <div className="flex items-end justify-between gap-4">
-            <p className="flex items-baseline gap-2">
-              <span className="text-xs font-medium text-ink-2">{score.batting.code}</span>
-              <span className="sr-only">
-                {score.batting.name} {score.runs} for {score.wickets} after {score.overs} overs
-              </span>
-              <span aria-hidden="true" className="font-display text-score font-bold tracking-tight tabular-nums lg:text-score-lg">
-                {score.runs}/{score.wickets}
-              </span>
-              <span aria-hidden="true" className="font-display text-h2 font-semibold text-ink-2 tabular-nums">
-                {score.overs}
-              </span>
+            <p>
+              <ScoreLine score={score} />
             </p>
             <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 pb-1.5 text-right text-xs tabular-nums lg:hidden">
               {rates.map((r) => (
@@ -165,6 +171,24 @@ export function Scorebug({ score, thisOver, feed, variant = 'page' }: ScorebugPr
         </div>
       </div>
     </section>
+  )
+}
+
+/** The big score: batting side, runs and wickets, overs. */
+function ScoreLine({ score }: { score: ScoreView }) {
+  return (
+    <span className="flex items-baseline gap-2">
+      <span className="text-xs font-medium text-ink-2">{score.batting.code}</span>
+      <span className="sr-only">
+        {score.batting.name} {score.runs} for {score.wickets} after {score.overs} overs
+      </span>
+      <span aria-hidden="true" className="font-display text-score font-bold tracking-tight tabular-nums lg:text-score-lg">
+        {score.runs}/{score.wickets}
+      </span>
+      <span aria-hidden="true" className="font-display text-h2 font-semibold text-ink-2 tabular-nums">
+        {score.overs}
+      </span>
+    </span>
   )
 }
 

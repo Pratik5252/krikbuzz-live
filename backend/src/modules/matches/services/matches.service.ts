@@ -16,6 +16,7 @@ import type {
 } from '../types/match.types.js';
 import { LruCache } from '../../../core/cache/lru-cache.js';
 import { rebuildMatch } from '../utils/rebuild.js';
+import { scorecardOf, type Scorecard } from '../utils/scorecard.js';
 import { toSummary } from '../utils/summary.js';
 import { MatchEventsService } from './match-events.service.js';
 import { SimulatorService } from './simulator.service.js';
@@ -25,6 +26,8 @@ import { TeamsService } from './teams.service.js';
 const FINISHED_CACHE_SIZE = 50;
 /** Finished matches in `GET /api/matches`. */
 const RECENT_COMPLETED = 20;
+/** Scorecards kept, one per match and latest ball. */
+const SCORECARD_CACHE_SIZE = 50;
 /** How long the match list query is reused before it runs again. */
 const LIST_TTL_MS = 5000;
 
@@ -47,6 +50,8 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
     FINISHED_CACHE_SIZE,
   );
   private readonly loading = new Map<string, Promise<MatchView>>();
+  /** Scorecards by `matchId:lastSeq`; a new ball makes a new key. */
+  private readonly scorecards = new LruCache<string, Scorecard>(SCORECARD_CACHE_SIZE);
   /** The previous match under the same slug, by match id: the demo's last loop. */
   private readonly previousIds = new Map<string, string | null>();
   /** The last match list query and when it ran; shared by every caller until it expires. */
@@ -118,6 +123,22 @@ export class MatchesService implements OnModuleInit, OnModuleDestroy {
   /** Drops the cached match list, so the next read sees a match just created, started or ended. */
   invalidateList(): void {
     this.listRows = null;
+  }
+
+  /**
+   * The full scorecard of a match. Built once per ball however many fans
+   * have it open: the cache key is the match and its latest `seq`.
+   */
+  async scorecard(idOrSlug: string): Promise<{ matchId: string; lastSeq: number; scorecard: Scorecard }> {
+    const view = await this.view(idOrSlug);
+    const lastSeq = view.events.at(-1)?.seq ?? 0;
+    const key = `${view.row.id}:${lastSeq}`;
+    let scorecard = this.scorecards.get(key);
+    if (!scorecard) {
+      scorecard = scorecardOf(view);
+      this.scorecards.set(key, scorecard);
+    }
+    return { matchId: view.row.id, lastSeq, scorecard };
   }
 
   async detail(idOrSlug: string): Promise<MatchDetailResponse> {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_ANSWER_CHARS, checkAnswer } from './check-answer.js';
 import { REFUSAL } from './prompt.js';
-import { scorecardOf } from './scorecard.js';
-import { testView } from './test-view.js';
+import { scorecardOf } from '../../matches/utils/scorecard.js';
+import { testView } from '../../matches/utils/test-view.js';
 
 const card = scorecardOf(testView());
 const first = card.innings[0]!;

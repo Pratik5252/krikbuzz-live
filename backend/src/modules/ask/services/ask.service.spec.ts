@@ -8,7 +8,7 @@ import {
 } from '../../../core/ai/ai.types.js';
 import type { MatchesService } from '../../matches/services/matches.service.js';
 import { REFUSAL } from '../utils/prompt.js';
-import { testView } from '../utils/test-view.js';
+import { testView } from '../../matches/utils/test-view.js';
 import {
   ASK_ATTEMPT_TIMEOUT_MS,
   ASK_TIMEOUT_MS,

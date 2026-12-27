@@ -1,13 +1,14 @@
 /**
- * The match as the model sees it when a fan asks a question: a compact
- * scorecard built from the stored state and balls. Totals a fan might ask
- * about (per over, per phase, boundaries, extras, fall of wickets) are worked
- * out here, so the model only reads numbers and never adds them up.
+ * The full scorecard of a match, built from the stored state and balls. Fans
+ * see it in the scorecard popup, and Ask the match sends the same object to
+ * the model, so an answer can only use numbers the fan can check. Totals
+ * (per over, per phase, boundaries, extras, fall of wickets) are worked out
+ * here, so the model only reads numbers and never adds them up.
  */
-import { FORMATS, phaseOf } from '../../matches/engine/formats.js';
-import { oversText, runRate } from '../../matches/engine/snapshot.js';
-import type { InningsState, MatchState } from '../../matches/engine/types.js';
-import type { BallEvent, MatchView } from '../../matches/types/match.types.js';
+import { FORMATS, phaseOf } from '../engine/formats.js';
+import { oversText, runRate } from '../engine/snapshot.js';
+import type { InningsState, MatchState } from '../engine/types.js';
+import type { BallEvent, MatchView } from '../types/match.types.js';
 
 interface BattingRow {
   name: string;

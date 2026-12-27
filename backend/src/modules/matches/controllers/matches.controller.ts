@@ -4,6 +4,7 @@ import type { Response } from 'express';
 import { BallsQueryDto } from '../dto/balls-query.dto.js';
 import { MatchesService } from '../services/matches.service.js';
 import type { BallEvent, MatchDetailResponse, MatchSummary } from '../types/match.types.js';
+import type { Scorecard } from '../utils/scorecard.js';
 
 /** How long a browser may reuse a finished match read by id without asking again. */
 const FINISHED_MAX_AGE_S = 24 * 60 * 60;
@@ -37,6 +38,24 @@ export class MatchesController {
       res.setHeader('Cache-Control', `public, max-age=${FINISHED_MAX_AGE_S}, immutable`);
     }
     return detail;
+  }
+
+  /**
+   * The full scorecard: batting and bowling cards, fall of wickets, extras,
+   * runs per over and per phase. 404 for an unknown id. A finished match read
+   * by its id is cached like its detail.
+   */
+  @Public()
+  @Get(':id/scorecard')
+  async scorecard(
+    @Param('id') id: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<{ matchId: string; lastSeq: number; scorecard: Scorecard }> {
+    const result = await this.matches.scorecard(id);
+    if (result.scorecard.status === 'COMPLETED' && result.matchId === id) {
+      res.setHeader('Cache-Control', `public, max-age=${FINISHED_MAX_AGE_S}, immutable`);
+    }
+    return result;
   }
 
   /** Every ball after `since`, in seq order. 400 for a bad `since`. */

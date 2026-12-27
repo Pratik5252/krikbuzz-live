@@ -26,6 +26,7 @@ import {
 import { Leaderboard } from './leaderboard'
 import { ballsQuery, battingTeam, matchQuery, scoreView, toBall } from './live-match'
 import { Scorebug } from './scorebug'
+import { ScorecardDialog } from './scorecard-dialog'
 import { useChat } from './use-chat'
 import { useLiveFeed } from './use-live-feed'
 
@@ -91,6 +92,7 @@ function MatchPage() {
   const [tab, setTab] = useState<Tab>('live')
   const [sending, setSending] = useState<{ key: string; bucket: Bucket } | null>(null)
   const [refused, setRefused] = useState<{ key: string; text: string } | null>(null)
+  const [scorecardOpen, setScorecardOpen] = useState(false)
   const queryClient = useQueryClient()
   const auth = useAuth()
   const isAdmin = auth.status === 'signed-in' && auth.user.role === 'admin'
@@ -243,7 +245,8 @@ function MatchPage() {
           .
         </p>
       )}
-      <Scorebug score={score} thisOver={thisOver} feed={feedStatus} />
+      <Scorebug score={score} thisOver={thisOver} feed={feedStatus} onOpenScorecard={() => setScorecardOpen(true)} />
+      <ScorecardDialog matchId={matchId} lastSeq={latest?.seq ?? 0} open={scorecardOpen} onOpenChange={setScorecardOpen} />
 
       {desktop ? (
         <main className="mx-auto grid min-h-0 w-full max-w-screen-2xl flex-1 grid-cols-[minmax(0,1fr)_360px_360px] grid-rows-[minmax(0,1fr)] divide-x divide-border">

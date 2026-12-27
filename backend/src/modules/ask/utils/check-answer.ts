@@ -5,7 +5,7 @@
  */
 import { hasUngroundedNumber, numbersIn } from '../../../core/ai/grounding.js';
 import { REFUSAL } from './prompt.js';
-import type { Scorecard } from './scorecard.js';
+import type { Scorecard } from '../../matches/utils/scorecard.js';
 
 /** The longest answer a fan sees; three short sentences fit well inside it. */
 export const MAX_ANSWER_CHARS = 600;

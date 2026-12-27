@@ -2,12 +2,12 @@
  * A real match for tests: the engine bowls it ball by ball with a fixed
  * seed, and every ball becomes an event the way the simulator builds it.
  */
-import { createMatchState } from '../../matches/engine/match-engine.js';
-import { playBall } from '../../matches/engine/play.js';
-import { createRng } from '../../matches/engine/rng.js';
-import { testTeams } from '../../matches/engine/test-teams.js';
-import type { BallEvent, MatchView } from '../../matches/types/match.types.js';
-import { toBallEvent } from '../../matches/utils/ball-event.js';
+import { createMatchState } from '../engine/match-engine.js';
+import { playBall } from '../engine/play.js';
+import { createRng } from '../engine/rng.js';
+import { testTeams } from '../engine/test-teams.js';
+import type { BallEvent, MatchView } from '../types/match.types.js';
+import { toBallEvent } from './ball-event.js';
 
 /** A match after `balls` deliveries, or played to the end when `balls` is omitted. */
 export function testView(balls = Infinity, seed = 11): MatchView {
