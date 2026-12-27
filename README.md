@@ -14,7 +14,7 @@ A real-time cricket match centre with AI. Fans follow an always-live demo match 
 - Fan chat with rate limiting and AI moderation.
 - AI commentary on the balls that matter (fours, sixes, wickets, the last ball of each over, the end of an innings) while at least one signed-in fan is watching; every other ball shows a line built from its own data. Lines are generated once, stored with the ball and sent on the live socket.
 - AI innings summary: when an innings ends, one sentence and three highlights, written once from facts picked in code and shown in the Highlights tab and the scorecard.
-- "Ask the match": signed-in fans ask questions and get answers built only from the match's stored data; a question the data cannot answer gets a plain refusal, and an answer with a number the data does not hold is never shown.
+- "Ask the match": signed-in fans ask questions and get answers built only from the match's stored data; a question the data cannot answer gets a plain refusal, and an answer with a number the data does not hold is never shown. Questions can also be asked aloud; the answer to a spoken question is read out.
 
 ## Stack
 
@@ -23,7 +23,6 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md): components, data flow and diagrams.
-- [Decisions](docs/decisions.md): every architecture decision with its reasoning and trade-offs.
 
 ## API
 
@@ -51,6 +50,16 @@ React (Vite, TanStack Query, Tailwind v4, shadcn/ui) on Vercel, NestJS (TypeScri
 | GET | `/api/matches/:id/innings/:n/summary` | The AI summary of innings `n` (1 or 2): `{summary: {matchId, innings, summary, highlights, createdAt}}`. 400 for another `n`; 404 while the innings is in play or for an unknown match; 503 with `Retry-After` when no summary could be written yet, without it when summaries are off |
 | POST | `/api/matches` | Admin only: create a match `{teamA, teamB, format?, slug?, start?, minDelayMs?, maxDelayMs?}` |
 | POST | `/api/matches/:id/simulate` | Admin only: `{action: start \| stop \| restart, format?, minDelayMs?, maxDelayMs?}`; an empty body starts the match |
+
+Every error has the same JSON body:
+
+```json
+{ "statusCode": 400, "error": "Bad Request", "message": "The request is not valid.",
+  "details": ["email must be an email", "password must be longer than or equal to 8 characters"],
+  "path": "/api/auth/signup", "timestamp": "2026-12-27T17:40:00.000Z" }
+```
+
+`message` is one sentence; `details` lists each problem when there are several (validation); `code` appears when the auth guard gives a reason for a 401. `Retry-After` comes as a header on 429 and 503. A 500 never shows its cause; it is logged on the server.
 
 ## Getting started
 
@@ -94,7 +103,7 @@ pnpm test:contract
 
 ### Seed data
 
-Roles, the India and Australia squads and the admin promotion are in [backend/seed/seed.sql](backend/seed/seed.sql) (decision 31). It is safe to run again. From `backend/`:
+Roles, the India and Australia squads and the admin promotion are in [backend/seed/seed.sql](backend/seed/seed.sql), one SQL file run by hand. It is safe to run again: rows that already exist are updated, not duplicated. From `backend/`:
 
 ```powershell
 docker compose cp seed/seed.sql db:/tmp/seed.sql
@@ -105,7 +114,7 @@ For Supabase, paste the file into the SQL editor.
 
 ### Create an admin
 
-Every signup is a fan; admins are made only in the database (decision 29). Sign up through `POST /api/auth/signup`, then run against the database:
+Every signup is a fan; admins are made only in the database, so no endpoint or setting can create one. Sign up through `POST /api/auth/signup`, then run against the database:
 
 ```sql
 UPDATE users
@@ -152,6 +161,8 @@ A fan's question is answered from the match's stored data, never from the model'
 1. The backend builds a compact scorecard from the match state and every ball: batting and bowling cards, fall of wickets, extras, boundaries, runs per over and per phase, and the chase. Totals are worked out in code, so the model reads numbers and never adds them up.
 2. The scorecard and the question go to the model, which is told to answer only from the scorecard and otherwise reply "The match data doesn't cover that."
 3. Every number in the answer, in digits or words, must appear in the scorecard. An answer with any other number is replaced by that refusal.
+
+Fans can also ask aloud with the microphone button, using the browser's own speech recognition (Chrome, Edge and Safari; the button is hidden in browsers without it). The words fill the box as they are heard, the question is sent when the fan stops speaking, and the answer is read out. In Chrome the audio goes to Google's speech service; no audio reaches this backend.
 
 No vector database: a whole match fits in one prompt. Answers are cached per match, last ball and question, so the same question between two balls costs one request.
 
@@ -228,7 +239,7 @@ When an innings summary is written, every socket of the match receives it once:
 
 It carries no `seq` either, and a reconnecting client reads a summary it missed over HTTP.
 
-For migrations against hosted Supabase, put its session-pooler URL in `backend/.env` as `DIRECT_URL` and pass it with `pnpm prisma db migrate --db`. Keep `DATABASE_URL` there pointed at local Postgres. See decisions 19 and 20 in [docs/decisions.md](docs/decisions.md).
+For migrations against hosted Supabase, put its session-pooler URL in `backend/.env` as `DIRECT_URL` and pass it with `pnpm prisma db migrate --db`. Keep `DATABASE_URL` there pointed at local Postgres.
 
 ## Deploying
 

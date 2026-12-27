@@ -66,7 +66,7 @@ flowchart LR
 | Scorecard | `MatchesService.scorecard()`: the full scorecard from the match view, cached per match and latest `seq`; served at `GET /api/matches/:id/scorecard` and shown in the scorebug's popup. Ask sends the same object to its model. |
 | Ask the match | `AskService`: builds a scorecard JSON from the match view (cards, fall of wickets, per-over and per-phase totals, the chase), sends it with the question to its own models (`ASK_MODELS`: two Groq models, then Gemma; 6 s each, a failure moves on), and replaces any answer holding a number the scorecard lacks with a fixed refusal. Answers cached by match, last `seq` and question; 5 questions per fan a minute; 503 with `Retry-After` while the models are busy. |
 | Innings summary | `InningsSummaryService`: listens to the bus; when a ball ends an innings, picks the facts in code (`factsOf`), asks its models (`SUMMARY_MODELS`, the same chain as Ask) for a sentence and three highlights, checks the shape and every number, stores the result once in `innings_summaries` and publishes an `innings-summary` frame. A summary that failed is retried when a fan opens it, at most once a minute per innings. |
-| REST API | Auth, matches, balls, predictions, leaderboard, chat, Ask the match, innings summaries. |
+| REST API | Auth, matches, balls, predictions, leaderboard, chat, Ask the match, innings summaries. Every error leaves through `HttpErrorFilter` (`core/http`) in one JSON shape: `statusCode`, `error`, `message`, optional `details` and `code`, `path`, `timestamp`; a 500 is logged and its cause never sent. |
 | Frontend | Loads the match and its balls over HTTP, then follows the WebSocket from the newest `seq`; each ball updates the feed, the over strip and the scorebug. The call card works out the open over from the latest ball; the table and the fan's calls are refetched after each over; chat has its own socket while it is on screen. |
 
 ## Live path: one ball reaches every fan
@@ -175,6 +175,7 @@ Krikbuzz/
 │   │   │   ├── ws/          close codes, query parsing, heartbeat, socket rooms
 │   │   │   ├── redis/       one optional connection from REDIS_URL (null without it)
 │   │   │   ├── ai/          one optional text model from GEMINI_API_KEY (null without it)
+│   │   │   ├── http/        the global error filter: one JSON shape for every error
 │   │   │   └── cache/       LRU cache
 │   │   ├── modules/         one folder per feature, as in the frontend
 │   │   │   ├── auth/        signup, login, refresh, logout, me; RolesGuard
@@ -302,6 +303,7 @@ backend/src/core/
 ├── ws/                                      close-codes.ts, socket-query.ts, heartbeat.ts, socket-rooms.ts
 ├── redis/                                   redis.module.ts (global, token REDIS), redis.factory.ts
 ├── ai/                                      ai.module.ts (global, token AI), ai.factory.ts, chain.model.ts, groq.ts, grounding.ts, ai.types.ts
+├── http/                                    http-error.filter.ts: one JSON shape for every error, with its spec
 └── cache/lru-cache.ts
 ```
 

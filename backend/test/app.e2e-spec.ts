@@ -639,6 +639,34 @@ describe('Predictions, leaderboard and chat (e2e)', () => {
     await request(app.getHttpServer()).get(path('1', 'no-such-match')).expect(404);
   });
 
+  it('every error has one JSON shape: validation, unknown route, broken JSON', async () => {
+    const shape = {
+      statusCode: expect.any(Number),
+      error: expect.any(String),
+      message: expect.any(String),
+      path: expect.any(String),
+      timestamp: expect.any(String),
+    };
+    const invalid = await request(app.getHttpServer()).get(`/api/matches/${matchId}/balls?since=abc`).expect(400);
+    expect(invalid.body).toMatchObject({
+      ...shape,
+      statusCode: 400,
+      error: 'Bad Request',
+      path: `/api/matches/${matchId}/balls?since=abc`,
+    });
+    expect(invalid.body.details).toEqual(expect.arrayContaining([expect.any(String)]));
+
+    const missing = await request(app.getHttpServer()).get('/api/no-such-route').expect(404);
+    expect(missing.body).toMatchObject({ ...shape, statusCode: 404, error: 'Not Found' });
+
+    const broken = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .set('Content-Type', 'application/json')
+      .send('{"email": ')
+      .expect(400);
+    expect(broken.body).toMatchObject({ ...shape, message: 'The request body is not valid JSON.' });
+  });
+
   it('WS /ws/chat closes with 4404 for an unknown match', async () => {
     const code = await new Promise<number>((resolve, reject) => {
       const socket = new WebSocket(

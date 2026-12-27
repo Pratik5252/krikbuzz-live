@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
+import { HttpErrorFilter } from './core/http/http-error.filter.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './core/redis/redis.module.js';
 import { AiModule } from './core/ai/ai.module.js';
@@ -27,5 +29,7 @@ import { PredictionsModule } from './modules/predictions/predictions.module.js';
     SummaryModule,
   ],
   controllers: [HealthController],
+  // One JSON shape for every error response.
+  providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }],
 })
 export class AppModule {}

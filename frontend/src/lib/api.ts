@@ -13,7 +13,7 @@ export const API_URL: string = import.meta.env.VITE_API_URL ?? ''
 /** A failed request. `status` 0 means the server was never reached. */
 export class ApiError extends Error {
   readonly status: number
-  /** Field messages from the backend's ValidationPipe (400), e.g. "email must be an email". */
+  /** Each problem when there are several, e.g. the field messages of a 400: "email must be an email". */
   readonly details: string[]
   /** Seconds from the `Retry-After` header of a 429 or 503; null when there is none. */
   readonly retryAfterS: number | null
@@ -44,12 +44,13 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 
   const body: unknown = await response.json().catch(() => null)
   if (!response.ok) {
-    const message = (body as { message?: unknown } | null)?.message
+    // Every error is { statusCode, error, message, details?, ... }: one sentence, plus each problem in `details`.
+    const { message, details } = (body ?? {}) as { message?: unknown; details?: unknown }
     const retryAfter = Number(response.headers.get('Retry-After'))
     throw new ApiError(
       response.status,
       typeof message === 'string' ? message : `Request failed with ${response.status}`,
-      Array.isArray(message) ? message.filter((m): m is string => typeof m === 'string') : [],
+      Array.isArray(details) ? details.filter((d): d is string => typeof d === 'string') : [],
       Number.isFinite(retryAfter) && retryAfter > 0 ? Math.ceil(retryAfter) : null,
     )
   }

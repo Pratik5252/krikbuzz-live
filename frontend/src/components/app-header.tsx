@@ -28,7 +28,7 @@ export function AppHeader({ back = false }: { back?: boolean }) {
   }
 
   return (
-    <header className="flex h-12 items-center justify-between gap-3 border-b border-border px-4 lg:px-6">
+    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border bg-background px-4 lg:px-6">
       <div className="flex min-w-0 items-center gap-2">
         {back && (
           <>

@@ -1,18 +1,20 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { Mic } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ApiError } from '@/lib/api'
 import { useRequireAuth } from '@/modules/auth/auth-sheet-context'
 import { ASK_REFUSAL, askMatch } from './fan-api'
+import { speak, useSpeechInput } from './use-speech-input'
 
 /** Questions the empty panel offers, each one the scorecard can answer. */
 const STARTERS = ['Who is the top scorer?', 'Who has the best economy?', 'How many runs in the powerplay?']
 
-/** One question and what came back for it. */
+/** One question and what came back for it; `voice` when it was asked aloud, so the answer is read out. */
 type Exchange =
-  | { id: number; question: string; state: 'waiting' }
-  | { id: number; question: string; state: 'answered' | 'refused'; answer: string }
+  | { id: number; question: string; voice: boolean; state: 'waiting' }
+  | { id: number; question: string; voice: boolean; state: 'answered' | 'refused'; answer: string }
 
 /** Words for a question the server did not answer, by status. */
 function askError(error: unknown): string {
@@ -52,7 +54,9 @@ function AnswerSkeleton() {
  * "Ask the match": questions and answers about this match, in a view of its
  * own (a tab in the main column on wide screens, a bottom-bar tab on mobile).
  * The questions stay while the fan switches views, because the view stays
- * mounted. Asking needs an account.
+ * mounted. Asking needs an account. A fan can also ask aloud: the words fill
+ * the box as they are heard, the question goes when they stop speaking, and
+ * the answer is read out.
  */
 export function AskPanel({ matchId }: { matchId: string }) {
   const id = useId()
@@ -61,6 +65,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
   const [error, setError] = useState<string | null>(null)
   const nextId = useRef(0)
   const formRef = useRef<HTMLFormElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const waiting = exchanges.some((e) => e.state === 'waiting')
 
@@ -70,17 +75,25 @@ export function AskPanel({ matchId }: { matchId: string }) {
     if (box) box.scrollTop = box.scrollHeight
   }, [exchanges])
 
-  function ask(question: string): void {
+  const speech = useSpeechInput({
+    onText: (text, final) => {
+      if (inputRef.current) inputRef.current.value = text
+      if (final) ask(text, true)
+    },
+  })
+
+  function ask(question: string, voice = false): void {
     if (!question || waiting) return
     requireAuth({ action: 'ask the match', detail: 'Answers come only from this match’s stored data.' }, () => {
       const exchangeId = nextId.current++
       setError(null)
-      setExchanges((list) => [...list, { id: exchangeId, question, state: 'waiting' }])
+      setExchanges((list) => [...list, { id: exchangeId, question, voice, state: 'waiting' }])
       askMatch(matchId, question)
         .then((answer) => {
           const state = answer === ASK_REFUSAL ? 'refused' : 'answered'
           setExchanges((list) => list.map((e) => (e.id === exchangeId ? { ...e, state, answer } : e)))
           formRef.current?.reset()
+          if (voice) speak(answer)
         })
         .catch((err: unknown) => {
           // The question stays in the box, so the fan can send it again.
@@ -89,6 +102,14 @@ export function AskPanel({ matchId }: { matchId: string }) {
         })
     })
   }
+
+  function toggleVoice(): void {
+    if (speech.listening) return speech.stop()
+    setError(null)
+    requireAuth({ action: 'ask the match', detail: 'Answers come only from this match’s stored data.' }, speech.start)
+  }
+
+  const hint = error ?? speech.error ?? (speech.listening ? 'Listening… ask your question.' : 'Up to 5 questions a minute.')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault()
@@ -147,6 +168,7 @@ export function AskPanel({ matchId }: { matchId: string }) {
               Question
             </label>
             <Input
+              ref={inputRef}
               id={`${id}-q`}
               name="question"
               placeholder="Who has the best strike rate?"
@@ -154,14 +176,35 @@ export function AskPanel({ matchId }: { matchId: string }) {
               maxLength={300}
               aria-invalid={error ? true : undefined}
               aria-describedby={`${id}-hint`}
-              onChange={() => error && setError(null)}
+              onChange={() => {
+                if (error) setError(null)
+                if (speech.error) speech.clearError()
+              }}
             />
+            {speech.supported && (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon-lg"
+                aria-label={speech.listening ? 'Stop listening' : 'Ask by voice'}
+                aria-pressed={speech.listening}
+                disabled={waiting}
+                onClick={toggleVoice}
+                className={speech.listening ? 'border-live text-live' : ''}
+              >
+                <Mic aria-hidden="true" className={speech.listening ? 'animate-live-pulse' : ''} />
+              </Button>
+            )}
             <Button type="submit" size="lg" disabled={waiting}>
               Ask
             </Button>
           </div>
-          <p id={`${id}-hint`} aria-live="polite" className={`text-caption ${error ? 'text-destructive' : 'text-ink-3'}`}>
-            {error ?? 'Up to 5 questions a minute.'}
+          <p
+            id={`${id}-hint`}
+            aria-live="polite"
+            className={`text-caption ${error || speech.error ? 'text-destructive' : 'text-ink-3'}`}
+          >
+            {hint}
           </p>
         </div>
       </form>
